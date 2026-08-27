@@ -1,0 +1,344 @@
+/*
+ * Mixer: two channel strips flanking the master column, plus the crossfader
+ * bar that now spans the whole console as its own `.app` row.
+ *
+ * Two hard rules live here.
+ *
+ * 1. `--strip-h` is a definite length. The VU canvases are sized by CSS and
+ *    then pinned by `fitCanvas`, so if the row that holds them were `auto`
+ *    the pinned backing store would feed back into the row height and the
+ *    strip would climb on every resize. A fixed row breaks the loop.
+ * 2. The channel reads strictly top to bottom — GAIN, then HIGH/MID/LOW,
+ *    then FILTER, then VOLUME on the fader. GAIN and FILTER label beside
+ *    their cap so no stacked caption can be mistaken for the fader's.
+ */
+
+.mixer {
+  /* Throw of the channel fader and, by construction, of every VU beside it. */
+  --strip-h: 84px;
+  /* Well diameters. The knob rows below are derived from them, so a
+     breakpoint changes one number and the strip stays exactly as tall as its
+     contents — before those contents have been mounted. */
+  --gain-well: var(--hit-min);
+  --eq-well: 44px;
+  --filter-well: 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(116px, auto) minmax(0, 1fr);
+  gap: var(--s-2);
+  min-height: 0;
+  /* Tighter than the other chassis panels: the eight pixels the waveform
+     windows gain from this are the difference between a 105 px window and a
+     113 px one. */
+  padding: var(--s-1) var(--s-2);
+}
+
+/* ── channel strip ───────────────────────────────────────────────────── */
+
+.chan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--hit-min);
+  grid-template-rows: auto var(--strip-h);
+  gap: 2px var(--s-1);
+  min-width: 0;
+  min-height: 0;
+}
+
+/*
+ * Rows are stated, not inferred. Script mounts these five knobs after the
+ * console has laid out once, and an `auto` row that is empty at that moment
+ * would give the waveform windows above a height they then lose.
+ */
+.chan__knobs {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: var(--gain-well) calc(var(--eq-well) + 18px) var(--filter-well);
+  gap: 2px;
+  align-items: center;
+  min-width: 0;
+}
+
+/* GAIN opens the channel, FILTER closes it: both span the strip, both wear
+   their label beside the cap. The three EQ caps auto-place into the row
+   between them, so the column order is always HIGH · MID · LOW. */
+.chan__knobs > .mount:first-child,
+.chan__filter {
+  grid-column: 1 / -1;
+}
+
+.chan__knobs > .mount:first-child .knob,
+.chan__filter .knob {
+  flex-direction: row;
+  gap: var(--s-2);
+  padding: 0;
+}
+
+.chan__knobs > .mount:first-child .knob__label,
+.chan__filter .knob__label {
+  letter-spacing: 0.2em;
+  color: var(--bone-dim);
+}
+
+/* Sizes are set here rather than on the widget: the channel is the one place
+   where five knobs and a full fader throw share 250 px of height. */
+.chan__knobs .knob--sm {
+  --well: var(--gain-well);
+  --cap: 34px;
+}
+
+.chan__knobs .knob--md {
+  --well: var(--eq-well);
+  --cap: calc(var(--eq-well) - 10px);
+  --gauge: 6;
+}
+
+.chan__knobs .knob--lg {
+  --well: var(--filter-well);
+  --cap: calc(var(--filter-well) - 10px);
+  --gauge: 7;
+}
+
+/* The channel is read at a glance: the arc and the notch carry the value, so
+   the numeric readout would only add noise at this size. */
+.chan__knobs .knob__value {
+  display: none;
+}
+
+.chan__knobs .knob__label {
+  letter-spacing: 0.08em;
+}
+
+/* A machined seam between the tone section and the level section. */
+.chan__strip {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: var(--s-2);
+  min-width: 0;
+  min-height: 0;
+  padding-top: var(--s-1);
+  border-top: 1px solid var(--edge);
+}
+
+.chan__vol {
+  min-width: 0;
+}
+
+.chan__vol .fader__label {
+  letter-spacing: 0.2em;
+  color: var(--bone-dim);
+}
+
+.chan .cuebtn {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  width: 100%;
+  padding: 0;
+}
+
+.chan .cuebtn__text {
+  font-size: var(--t-10);
+  letter-spacing: 0.1em;
+}
+
+/* ── VU ──────────────────────────────────────────────────────────────── */
+
+/* Definite in both axes: the width comes from the grid track, the height from
+   the strip row. Nothing here may be derived from the canvas. */
+.vu {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--r-xs);
+  background: var(--recess);
+  box-shadow: var(--sh-recess), 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.vu__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.vu--master {
+  width: 16px;
+}
+
+/* ── master ──────────────────────────────────────────────────────────── */
+
+/*
+ * Auto-placed against a two-track grid: head spans, master volume takes column
+ * one of the strip row with the meter beside it, then the source switch and the
+ * FX reset span the full width. The markup is frozen, so the flow is stable.
+ */
+.mixer__master {
+  display: grid;
+  grid-template-columns: minmax(48px, 1fr) 16px;
+  grid-template-rows: auto var(--strip-h) auto auto;
+  gap: var(--s-1);
+  min-width: 0;
+  padding: var(--s-1);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--recess) 60%, transparent);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.masterhead {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-1);
+  min-width: 0;
+}
+
+.masterhead__k {
+  font-family: var(--font-display);
+  font-size: var(--t-10);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  color: var(--text-dim);
+}
+
+.masterhead__v {
+  font-size: var(--t-14);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--bone);
+  text-shadow: 0 0 5px color-mix(in srgb, var(--bone) 22%, transparent);
+}
+
+/* The source switch is the second mount in the column; it needs both tracks so
+   its A|B options can clear 44 px each. Written as a sibling combinator rather
+   than an id so no stylesheet in this project ever carries id specificity. */
+.mixer__master > .mount ~ .mount {
+  grid-column: 1 / -1;
+}
+
+.mixer__master .panic {
+  grid-column: 1 / -1;
+}
+
+/* ══════════════════════════════ CROSSBAR ══════════════════════════════ */
+
+/*
+ * A full-width row of the app, no longer trapped in the centre column. Reading
+ * order left to right: what mixes for you, what you mix with, how it mixes.
+ * The fader takes every pixel the other two do not.
+ */
+.crossbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-4);
+  min-width: 0;
+  margin: 0 max(var(--s-3), env(safe-area-inset-right)) 0
+    max(var(--s-3), env(safe-area-inset-left));
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: inset 0 1px 0 rgba(232, 230, 222, 0.06), inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+/* The bar is one control tall: the platform floor, not the comfort size, so
+   the waveform windows keep the height instead. */
+.automix {
+  min-width: 148px;
+  min-height: var(--hit-min);
+}
+
+/* ── the crossfader itself ───────────────────────────────────────────── */
+
+.crossbar__fader {
+  min-width: 0;
+}
+
+/* Long throw, a cap you can find without looking, a printed scale. The grab
+   zone behind the slot is a full 48 px tall even though the bar is 44. */
+.crossbar__fader .fader {
+  --slot: 18px;
+  --cap-len: 52px;
+  --cap-wide: 40px;
+  width: 100%;
+  min-height: var(--hit-min);
+  gap: var(--s-3);
+}
+
+/* The row already says what it is: the automix hint reads "A → B" and the deck
+   letters are printed at the ends of the throw, so the widget's own caption is
+   one string too many. `aria-label` still carries it. */
+.crossbar__fader .fader__label {
+  display: none;
+}
+
+/* Screen-printed deck letters, flex items at either end of the throw. */
+.crossbar__fader .fader::before,
+.crossbar__fader .fader::after {
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-size: var(--t-14);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.12em;
+}
+
+.crossbar__fader .fader::before {
+  content: "A";
+  color: var(--deck-a);
+}
+
+.crossbar__fader .fader::after {
+  content: "B";
+  order: 2;
+  color: var(--deck-b);
+}
+
+.crossbar__fader .fader__value {
+  order: 3;
+  min-width: 5ch;
+  font-size: var(--t-11);
+  text-align: right;
+  color: var(--bone);
+}
+
+.crossbar__fader .fader__track {
+  min-width: 120px;
+}
+
+/* Deeper witness marks than a channel fader: this is the detent a beginner
+   hunts for when they want both decks at once. */
+.crossbar__fader .fader--h[data-centred="true"] .fader__track::after {
+  top: -7px;
+  bottom: -7px;
+  width: 2px;
+  background: var(--bone-dim);
+  box-shadow: 0 0 6px rgba(232, 230, 222, 0.35);
+}
+
+/* ── curve ───────────────────────────────────────────────────────────── */
+
+.crossbar__curve {
+  min-width: 0;
+}
+
+/* Inline label, no recess of its own: the bar is exactly one control tall and
+   the crossfader keeps every pixel that buys. */
+.crossbar__curve .seg {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.crossbar__curve .seg__opts {
+  padding: 0;
+}
+
+.crossbar__curve .seg__opt {
+  padding: 0 var(--s-2);
+}

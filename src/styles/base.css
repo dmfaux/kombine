@@ -1,0 +1,196 @@
+/*
+ * Reset, document behaviour and the substrate the whole console sits on.
+ *
+ * Touch rules here are load-bearing: this runs full-screen on an iPad where a
+ * stray double-tap zoom or a rubber-band scroll during a fader drag ruins a mix.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  /* Border-box hairlines are drawn deliberately; never inherited by accident. */
+  border: 0 solid var(--edge);
+  font: inherit;
+  color: inherit;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+html {
+  /* iOS keeps its own idea of text size in landscape unless told otherwise. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg-deep);
+}
+
+body {
+  position: relative;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--t-14);
+  line-height: 1.35;
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+  /* Kills the 300 ms tap delay and double-tap zoom without killing scrolling
+     in the few places (rack, help sheet) that legitimately scroll. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+[hidden] {
+  display: none;
+}
+
+/* Wins over the single-class component `display` rules that load later. */
+[class].is-hidden {
+  display: none;
+}
+
+/* Direct-manipulation surfaces: the browser must never claim the gesture. */
+.knob,
+.fader,
+.pad,
+.seg__opt,
+.jog,
+.xport,
+.cuebtn,
+.tool {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button,
+a,
+input {
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+canvas {
+  display: block;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+strong,
+b {
+  font-weight: 600;
+  color: var(--bone);
+}
+
+/* ── utilities ───────────────────────────────────────────────────────── */
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: 0.02em;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The only place a finger is allowed to select text. */
+.help {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ── focus ───────────────────────────────────────────────────────────── */
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  /* 3 px offset punches a dark gap so the ring survives on bone caps, pads,
+     hazard fills and the cyan deck alike. */
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+/* ── safe areas ──────────────────────────────────────────────────────── */
+
+/* Notch, home indicator and the rounded corners of a full-screen iPad/iPhone
+   web app. Declared here so every layout breakpoint inherits it. */
+.topbar {
+  padding-top: max(var(--s-2), env(safe-area-inset-top));
+  padding-left: max(var(--s-3), env(safe-area-inset-left));
+  padding-right: max(var(--s-3), env(safe-area-inset-right));
+}
+
+.rack {
+  padding-bottom: max(var(--s-2), env(safe-area-inset-bottom));
+  padding-left: max(var(--s-2), env(safe-area-inset-left));
+  padding-right: max(var(--s-2), env(safe-area-inset-right));
+}
+
+/* ── substrate ───────────────────────────────────────────────────────── */
+
+/* Hatched olive-black plastic + vignette. Fixed, inert, behind everything. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+      45deg,
+      rgba(232, 230, 222, 0.035) 0 1px,
+      transparent 1px 4px
+    ),
+    radial-gradient(120% 90% at 50% 12%, rgba(60, 74, 66, 0.22) 0%, transparent 62%),
+    radial-gradient(140% 120% at 50% 100%, transparent 38%, rgba(0, 0, 0, 0.72) 100%);
+}
+
+/* Scanlines: 1 px, 3 % — reads as a CRT-era coating, not an effect. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.03) 0 1px,
+    transparent 1px 3px
+  );
+}

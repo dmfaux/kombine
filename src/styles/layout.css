@@ -1,0 +1,696 @@
+/*
+ * The console shell: top bar, three-column deck layout, the crossfader row, the
+ * rack, and the responsive ladder down to a phone.
+ *
+ * iPad landscape (1194x834 and 1024x768) is the design target and must fit with
+ * zero page scrolling, so the vertical budget is explicit: every row of `.app`
+ * except the console is content-sized, the console gets what is left, and
+ * inside the console only the waveform windows are elastic. Anything that
+ * carries a canvas is given a definite box on the way down — a canvas whose CSS
+ * size is indefinite is a layout feedback loop, not a rendering detail.
+ *
+ * Ladder rules are written as `.app <selector>` on purpose: the section
+ * stylesheets load after this one, and the extra class keeps the breakpoint
+ * authoritative without `!important`.
+ */
+
+:root {
+  /*
+   * Status lane along the foot of the case. The coach chip and the toast stack
+   * both live in it, so neither can ever come to rest on top of a control. It
+   * is reserved permanently rather than only while the coach is up: a lane that
+   * appeared and disappeared would re-fit every canvas on the surface.
+   */
+  --lane-h: 44px;
+  --coach-h: 40px;
+  /* Height of the FX/sampler rack row. Stated here so the console's vertical
+     budget is readable in one place, and so the rack cannot change size when
+     its pads and knobs mount. */
+  --rack-h: 120px;
+}
+
+.app {
+  /* Inherited default for widgets that carry no `data-tint` and sit outside a
+     `[data-deck]` panel (the sampler bank). Any nearer rule overrides it. */
+  --tint: var(--bone);
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: var(--s-1);
+  height: 100dvh;
+  max-height: 100dvh;
+  padding-bottom: var(--lane-h);
+  overflow: hidden;
+}
+
+/* ══════════════════════════════ TOP BAR ═══════════════════════════════ */
+
+.topbar {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: var(--s-3);
+  padding-bottom: var(--s-1);
+  background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%);
+  box-shadow: 0 1px 0 var(--edge), 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+.topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+/* ZX Spectrum rainbow, sheared. The only decoration in the whole product. */
+.brand__stripe {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 26px;
+  background: linear-gradient(
+    180deg,
+    var(--stripe-1) 0 25%,
+    var(--stripe-2) 25% 50%,
+    var(--stripe-3) 50% 75%,
+    var(--stripe-4) 75% 100%
+  );
+  clip-path: polygon(30% 0, 100% 0, 70% 100%, 0 100%);
+}
+
+.brand__mark {
+  font-family: var(--font-display);
+  font-size: var(--t-20);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  color: var(--bone);
+}
+
+.brand__sub {
+  font-family: var(--font-display);
+  font-size: var(--t-10);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.topbar__center {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* ── beat phase ──────────────────────────────────────────────────────── */
+
+/*
+ * A recessed instrument window with the stencil beside it, not a card. The
+ * canvas gets a definite box in both axes here and nothing inside the panel is
+ * allowed to size it back.
+ */
+.phase {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  max-width: 500px;
+  padding: 3px var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--recess);
+  box-shadow: var(--sh-recess), 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+/* Arc-Raiders corner ticks: the same instrument frame the panels wear. */
+.phase::after {
+  --tick: 8px;
+  --tickline: linear-gradient(var(--edge-strong), var(--edge-strong));
+  content: "";
+  position: absolute;
+  inset: 3px;
+  pointer-events: none;
+  background-image: var(--tickline), var(--tickline), var(--tickline), var(--tickline);
+  background-repeat: no-repeat;
+  background-size: var(--tick) 1px, 1px var(--tick), var(--tick) 1px, 1px var(--tick);
+  background-position: left top, left top, right bottom, right bottom;
+}
+
+.phase__box {
+  position: relative;
+  flex: 1 1 auto;
+  height: 36px;
+  min-width: 0;
+}
+
+.phase__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.phase__label {
+  order: -1;
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-size: var(--t-10);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.24em;
+  color: var(--text-dim);
+}
+
+.topbar__tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+/* Only exists once the console is stacked; a horizontal chip in the tool row. */
+.deckswitch {
+  display: none;
+}
+
+.deckswitch .seg {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-1);
+}
+
+/* ══════════════════════════════ CONSOLE ═══════════════════════════════ */
+
+/*
+ * The centre column carries the product: two scrolling waveforms, the track
+ * maps, the mixer. It is given the lion's share of the width and the decks are
+ * held to what their controls actually need.
+ */
+.console {
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(480px, 1.7fr) minmax(230px, 1fr);
+  gap: var(--s-2);
+  min-height: 0;
+  padding: 0 var(--s-3);
+}
+
+/* Waves take every pixel the overviews and the mixer do not: they are the only
+   elastic box in the column, so nothing else can be squeezed into clipping. */
+.centre {
+  display: grid;
+  grid-template-rows: minmax(120px, 1fr) auto auto;
+  gap: var(--s-1);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ═════════════════════════ (a) STACKED CONSOLE ════════════════════════ */
+/*
+ * Narrow or portrait: one deck at a time, driven by `.app[data-active-deck]`,
+ * and one deterministic column — waves, overviews, the active deck, then the
+ * mixer, with the crossfader and the rack below in their own `.app` rows. The
+ * level controls end up as one block above the crossfader and the platter sits
+ * where the thumb that spins it already is.
+ *
+ * `.centre` goes `display: contents` so its three sections and the deck panel
+ * become siblings in one track list; that is the only way to read the deck
+ * between the overviews and the mixer while the markup keeps the centre column
+ * it needs in landscape. Nothing is painted on `.centre`, so it loses no
+ * chrome by losing its box.
+ *
+ * Every track in that column is `max-content`, never `auto` and never a
+ * fraction. The console is shorter than its contents at this rung, and an
+ * `auto` track under that pressure is floored at min-content — which is how
+ * the deck's flexible stage row went to zero and left the platter, the
+ * telemetry and the pitch fader painted on top of the transport. A
+ * `max-content` track cannot be squeezed, so the column overflows into the
+ * console's own scroller instead of into itself.
+ *
+ * The rung stops at 500 px of height so it can never overlap the short
+ * landscape rung below, which wants two columns and none of this.
+ */
+@media (max-width: 900px) and (min-height: 501px), (orientation: portrait) {
+  .app .console {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 var(--s-2);
+  }
+
+  /* The centre column dissolves; its three sections take rows of their own. */
+  .app .centre {
+    display: contents;
+  }
+
+  .app .waves {
+    order: 1;
+    /* Both lanes stated: a fraction of a scrolling column is a hairline. */
+    grid-template-rows: repeat(2, auto);
+  }
+
+  /* The beatmatching aid gets real height here — it is the one thing on the
+     surface you read continuously, and the column scrolls to pay for it. */
+  .app .wave {
+    height: 88px;
+  }
+
+  .app .overviews {
+    order: 2;
+  }
+
+  .app .deck {
+    order: 3;
+    /*
+     * Head, stage, transport, pads — four rows in DOM order, every one of them
+     * `max-content`. Not `auto`: `.deck__stage` carries `min-height: 0`, so its
+     * minimum contribution to an `auto` track is zero and the track collapses
+     * the moment the panel is shorter than its contents. A `max-content` track
+     * is never reduced below the contribution it was built from, so the platter
+     * keeps its row and the transport keys stay under it instead of on it.
+     */
+    grid-template-rows: repeat(4, max-content);
+    overflow: visible;
+  }
+
+  .app .mixer {
+    order: 4;
+    --strip-h: 150px;
+  }
+
+  .app .deckswitch {
+    display: block;
+    min-width: 108px;
+  }
+
+  /*
+   * A platter you can actually scratch, stated as a definite length rather than
+   * a fraction so the jog canvas has a box before anything measures it. Two
+   * numbers set the ceiling. The viewport term keeps the disc square — column
+   * one of the stage is the screen less the console padding, the panel padding
+   * and the 56 px pitch fader beside it, which is always wider than 50vw here.
+   * And 208 px is the most that leaves the telemetry strip and all four
+   * transport keys inside one console screenful on a 390x844 phone, which is
+   * the difference between scrolling to find PLAY and reaching for it.
+   */
+  .app .deck__stage {
+    grid-template-rows: clamp(152px, 50vw, 208px) auto;
+  }
+
+  .app .deck__jog {
+    max-height: 208px;
+  }
+
+  .app[data-active-deck="a"] .deck--b,
+  .app[data-active-deck="b"] .deck--a {
+    display: none;
+  }
+
+  /* The brand strapline is the first thing to go; the tools are not. */
+  .app .brand__sub {
+    display: none;
+  }
+
+  /*
+   * The tool row takes a row of its own. Sharing row one with the wordmark left
+   * it 242 px for 320 px of controls, and a flex row justified to the right
+   * overflows to the left: the A|B switcher was printed straight over the
+   * lockup. Full width, switcher at one end, REC/HELP/FULL at the other.
+   */
+  .app .topbar {
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    row-gap: var(--s-1);
+  }
+
+  .app .topbar__brand {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .app .topbar__center {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .app .topbar__tools {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: space-between;
+  }
+
+  /* The crossfader gets a row of its own — it is the widest sweep a thumb
+     makes on this screen, and it must not lose width to the curve switch. */
+  .app .crossbar {
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    gap: var(--s-2);
+  }
+
+  .app .crossbar__curve {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .app .crossbar__fader {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  /*
+   * The rack becomes a snapping carousel for the whole rung, not just at phone
+   * width. Its three grid columns floor at 300 + 272 + 300 plus gaps and
+   * padding — 904 px, wider than this rung ever is — and as a grid that floor
+   * set the width of the single implicit column of the `.app` shell. The top
+   * bar, the console and the rack were all laid out 904 px wide inside a 600 px
+   * case and the surplus was swallowed by `.app { overflow: hidden }`: the
+   * FX·B unit and the right of the tool row were simply gone, with nothing to
+   * scroll. Flex items carry their own width instead, so the overflow lands in
+   * a scroller the thumb can actually reach.
+   */
+  .app .rack {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* The same widths the grid tracks asked for, now as flex bases so no panel
+     is ever squeezed under a fingertip. */
+  .app .fxunit {
+    flex: 0 0 300px;
+    scroll-snap-align: center;
+  }
+
+  .app .sampler {
+    flex: 0 0 272px;
+    scroll-snap-align: center;
+  }
+}
+
+/* Too narrow for the coach chip and the toast stack to sit side by side, so
+   the lane gains a second row and overlays.css stacks them. */
+@media (max-width: 700px) {
+  :root {
+    --lane-h: 76px;
+    --coach-h: 44px;
+  }
+}
+
+/* ═══════════════════════ (b) IPHONE PORTRAIT ══════════════════════════ */
+/*
+ * Tighter type only. `--hit`, `--hit-sm` and every control size stay put — a
+ * smaller screen does not mean smaller fingers. What does change is what is on
+ * the surface: the wordmark, the second mixer channel and the side-by-side
+ * zoom switch all cost more than they are worth at 390 px, and the rack
+ * carousel it inherits from the rung above widens to one panel per screen.
+ */
+@media (max-width: 430px) {
+  :root {
+    --t-16: 15px;
+    --t-20: 18px;
+    --t-28: 24px;
+    --t-40: 32px;
+  }
+
+  .app .console {
+    padding: 0 var(--s-1);
+  }
+
+  /*
+   * The lockup goes. 390 px of tool row has to carry the A|B switcher and
+   * REC/HELP/FULL, and the beat-phase window — the only thing on the top bar
+   * you actually read while mixing — is worth more than the wordmark.
+   */
+  .app .topbar__brand {
+    display: none;
+  }
+
+  .app .topbar__center {
+    grid-column: 1 / -1;
+  }
+
+  .app .phase {
+    gap: var(--s-2);
+    padding: 3px var(--s-2);
+  }
+
+  .app .phase__box {
+    height: 30px;
+  }
+
+  /*
+   * One track map per row, at the full width of the column. Parking the zoom
+   * switch in its own 236 px column beside them left the two canvases 138 px
+   * wide, and the map you scrub with a finger is the reason the section exists.
+   */
+  .app .overviews {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 22px 22px var(--hit-min);
+  }
+
+  .app .overviews__zoom {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  /*
+   * The mixer follows the deck switch. Two channels either side of the master
+   * are 117 px each here, which puts three 44 px EQ wells into 39 px columns —
+   * the caps overlapped and HIGH/MID/LOW read as one smear. One channel gets
+   * 240 px and every knob keeps its well; the master column keeps its place on
+   * the right whichever deck is up.
+   */
+  .app .mixer {
+    grid-template-columns: minmax(0, 1fr) minmax(116px, auto);
+  }
+
+  .app .mixer__master {
+    order: 1;
+  }
+
+  .app[data-active-deck="a"] .chan--b,
+  .app[data-active-deck="b"] .chan--a {
+    display: none;
+  }
+
+  /* One rack panel per screen: at 390 px a 300 px panel plus a sliver of the
+     next reads as a broken column rather than a bank you swipe through. */
+  .app .fxunit,
+  .app .sampler {
+    flex-basis: 92%;
+  }
+
+  /* Carousel panels cannot borrow width from a neighbour, so the FX knobs move
+     under the hint and the pads keep the full width of the panel. */
+  .app .fxunit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app .fxunit__pads {
+    grid-column: 1;
+  }
+
+  .app .fxunit__knobs {
+    grid-column: 1;
+    grid-row: 4;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: center;
+  }
+}
+
+/* ═════════════════════ (c) SHORT LANDSCAPE (PHONE) ════════════════════ */
+/*
+ * 500 px of height or less: two columns again, stripped to the things you
+ * cannot mix without — waves, mixer, crossfader, transport. The overviews, the
+ * beat-phase window and the FX/sampler rack are `display: none` here, taken
+ * out of the document rather than left to collapse to nothing, so the sampler
+ * and the FX banks are explicitly unavailable at this rung instead of present
+ * at zero size. Rotate the phone and they come back.
+ *
+ * Both columns are shorter than their contents — a platter, four transport
+ * keys, eight pads and a channel strip do not fit in 226 px of console however
+ * they are stacked — so each column owns a scroller and every track inside it
+ * is stated. An `auto` or fractional track in a short scrolling column is
+ * floored at min-content, and the min-content of a stack of canvas windows is
+ * nothing at all: that is what collapsed the deck stage to zero height and put
+ * the platter under the transport keys.
+ *
+ * This rung and the stacked rung above are mutually exclusive on purpose, so
+ * the crossbar keeps its single-row layout here. Two rows cost 52 px of a
+ * 390 px screen for a control that already has the width it needs.
+ */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --lane-h: 40px;
+    --coach-h: 36px;
+  }
+
+  .app .console {
+    grid-template-columns: minmax(212px, 1fr) minmax(0, 1.45fr);
+    grid-auto-rows: minmax(0, 1fr);
+    overflow: hidden;
+    padding: 0 var(--s-2);
+  }
+
+  .app .centre {
+    order: 2;
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    gap: var(--s-2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .app .deck {
+    order: 1;
+    /* `max-content`, not `auto`: see the stacked rung. The panel is shorter
+       than its contents here, and an `auto` track floors at the stage's
+       `min-height: 0` and disappears. */
+    grid-template-rows: repeat(4, max-content);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .app[data-active-deck="a"] .deck--b,
+  .app[data-active-deck="b"] .deck--a {
+    display: none;
+  }
+
+  .app .deckswitch {
+    display: block;
+    min-width: 96px;
+  }
+
+  .app .overviews,
+  .app .topbar__center,
+  .app .rack {
+    display: none;
+  }
+
+  /* Both waveforms must stay on screen even with 390 px of height, so the two
+     lanes are stated rather than sharing a fraction of a scrolling column. */
+  .app .waves {
+    grid-template-rows: repeat(2, auto);
+  }
+
+  .app .wave {
+    height: 62px;
+  }
+
+  .app .mixer {
+    --strip-h: 76px;
+  }
+
+  /* A token platter, but a definite one: the canvas has a box before it is
+     measured and the transport keys below it stay in the flow. */
+  .app .deck__stage {
+    grid-template-rows: 132px auto;
+  }
+
+  .app .deck__transport {
+    min-height: 88px;
+  }
+
+  .app .deck__transport .xport {
+    min-height: var(--hit-min);
+  }
+
+  .app .topbar {
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    padding-bottom: var(--s-1);
+  }
+
+  .app .topbar__tools {
+    grid-column: 2;
+  }
+
+  .app .brand__sub {
+    display: none;
+  }
+}
+
+/* ══════════════════════ (d) COMPACT LANDSCAPE HEIGHT ══════════════════ */
+/*
+ * 1024x768 iPad: the same three-column console, trimmed just enough that the
+ * two scrolling waveforms keep their height. Control sizes are reduced only
+ * where the remaining target is still over 44 px.
+ */
+@media (min-width: 901px) and (max-height: 820px) and (orientation: landscape) {
+  :root {
+    --lane-h: 40px;
+    --coach-h: 36px;
+    --rack-h: 112px;
+  }
+
+  .app .tool {
+    min-height: var(--hit-min);
+  }
+
+  .app .phase__box {
+    height: 32px;
+  }
+
+  /* Both track maps share one row here; the zoom switch keeps its column. */
+  .app .overviews {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 236px;
+    grid-template-rows: var(--hit-min);
+  }
+
+  .app .ov {
+    height: 22px;
+  }
+
+  .app .ov--b {
+    grid-column: 2;
+  }
+
+  .app .overviews__zoom {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .app .mixer {
+    --strip-h: 76px;
+    --eq-well: 40px;
+    --filter-well: 40px;
+  }
+
+  /* 60 px of platter is a token platter: the pad banks give back the twelve
+     pixels they were carrying above the touch floor. */
+  .app .padrow__grid,
+  .app .deck__loopctl .mount {
+    grid-auto-rows: var(--hit-min);
+    min-height: var(--hit-min);
+  }
+
+  .app .fxunit__knobs .knob--md {
+    --well: 40px;
+    --cap: 32px;
+  }
+
+  /* The hint line already names what AMOUNT does; the arc carries the value. */
+  .app .fxunit__knobs .knob__value {
+    display: none;
+  }
+
+  .app .automix {
+    min-height: var(--hit-min);
+  }
+
+  .app .deck__transport {
+    min-height: 88px;
+  }
+
+  .app .fxunit__pads .pad,
+  .app .sampler__grid .pad,
+  .app .deck__transport .xport {
+    min-height: var(--hit-min);
+  }
+}

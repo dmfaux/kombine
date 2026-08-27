@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0A0C0B" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="KOMBINE" />
+    <meta
+      name="description"
+      content="Kombine is a touch-first web DJ mixer. Two decks, sync, EQ, filters, loops, cues, FX and a sampler."
+    />
+    <title>KOMBINE · Two-Deck Field Mixer</title>
+
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230A0C0B'/%3E%3Crect x='8' y='9' width='12' height='5' fill='%23FF3B2F'/%3E%3Crect x='20' y='9' width='12' height='5' fill='%23F2D200'/%3E%3Crect x='32' y='9' width='12' height='5' fill='%233DE04A'/%3E%3Crect x='44' y='9' width='12' height='5' fill='%2322E0E0'/%3E%3Ccircle cx='32' cy='36' r='15' fill='none' stroke='%23E8E6DE' stroke-width='4'/%3E%3Ccircle cx='32' cy='36' r='3.5' fill='%23FF6A17'/%3E%3C/svg%3E"
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    />
+
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/widgets.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/deck.css" />
+    <link rel="stylesheet" href="/src/styles/mixer.css" />
+    <link rel="stylesheet" href="/src/styles/rack.css" />
+    <link rel="stylesheet" href="/src/styles/overlays.css" />
+  </head>
+
+  <body>
+    <div class="app" id="app" data-active-deck="a" data-mode="beginner">
+      <!-- ══════════════════════════ TOP BAR ══════════════════════════ -->
+      <header class="topbar" id="topbar">
+        <div class="topbar__brand">
+          <span class="brand__stripe" aria-hidden="true"></span>
+          <span class="brand__mark">KOMBINE</span>
+          <span class="brand__sub">FIELD MIXER · MK2</span>
+        </div>
+
+        <div class="topbar__center">
+          <div class="phase" id="phase-panel">
+            <div class="phase__box">
+              <canvas class="phase__canvas" id="phase-canvas"></canvas>
+            </div>
+            <span class="phase__label">BEAT PHASE</span>
+          </div>
+        </div>
+
+        <div class="topbar__tools">
+          <div class="deckswitch" id="deck-switch"></div>
+          <button class="tool" id="btn-record" type="button" aria-pressed="false">
+            <span class="tool__led" data-led="rec" aria-hidden="true"></span>
+            <span class="tool__text">REC</span>
+            <span class="tool__meta mono" id="rec-time">00:00</span>
+          </button>
+          <a class="tool tool--link is-hidden" id="rec-download" download="kombine-mix.webm" href="#">
+            <span class="tool__text">SAVE MIX</span>
+          </a>
+          <button class="tool" id="btn-help" type="button" aria-pressed="false">
+            <span class="tool__text">HELP</span>
+          </button>
+          <button class="tool" id="btn-fullscreen" type="button" aria-pressed="false">
+            <span class="tool__text">FULL</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ══════════════════════════ CONSOLE ══════════════════════════ -->
+      <main class="console" id="console">
+        <!-- ─────────── DECK A ─────────── -->
+        <section class="deck deck--a" id="deck-a" data-deck="a" aria-label="Deck A">
+          <header class="deck__head">
+            <span class="deck__badge">A</span>
+            <div class="deck__id">
+              <h2 class="deck__title" id="title-a">NO TRACK</h2>
+              <p class="deck__sub mono" id="sub-a">no track loaded</p>
+            </div>
+            <button class="deck__eject" id="btn-eject-a" type="button" title="Eject track">
+              <span aria-hidden="true">⏏</span><span class="sr-only">Eject deck A</span>
+            </button>
+          </header>
+
+          <div class="deck__stage">
+            <div class="deck__jog mount" id="jog-a"></div>
+            <div class="deck__readout">
+              <div class="readout readout--bpm">
+                <span class="readout__k">BPM</span>
+                <span class="readout__v mono" id="bpm-a">---.-</span>
+              </div>
+              <div class="readout">
+                <span class="readout__k">PITCH</span>
+                <span class="readout__v mono" id="pitch-read-a">+0.0%</span>
+              </div>
+              <div class="readout">
+                <span class="readout__k">ELAPSED</span>
+                <span class="readout__v mono" id="pos-a">0:00</span>
+              </div>
+              <div class="readout readout--warn" id="rem-wrap-a">
+                <span class="readout__k">REMAIN</span>
+                <span class="readout__v mono" id="rem-a">0:00</span>
+              </div>
+            </div>
+            <div class="deck__pitch mount" id="pitch-a"></div>
+          </div>
+
+          <div class="deck__transport">
+            <button class="xport xport--cue" id="btn-cue-a" type="button">
+              <span class="xport__text">CUE</span>
+            </button>
+            <button class="xport xport--play" id="btn-play-a" type="button" aria-pressed="false">
+              <span class="xport__glyph" aria-hidden="true"></span>
+              <span class="xport__text">PLAY</span>
+            </button>
+            <button class="xport xport--sync" id="btn-sync-a" type="button" aria-pressed="false">
+              <span class="xport__text">SYNC</span>
+            </button>
+            <button class="xport xport--load" id="btn-load-a" type="button">
+              <span class="xport__text">LOAD</span>
+            </button>
+          </div>
+
+          <div class="deck__pads">
+            <div class="padrow">
+              <span class="padrow__label">HOT CUES</span>
+              <div class="padrow__grid mount" id="cues-a"></div>
+            </div>
+            <div class="padrow">
+              <span class="padrow__label">AUTO LOOP · BEATS</span>
+              <div class="padrow__grid mount" id="loops-a"></div>
+            </div>
+            <div class="deck__loopctl">
+              <div class="mount" id="loopctl-a"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────── CENTRE COLUMN ─────────── -->
+        <div class="centre" id="centre">
+          <section class="waves" id="waves" aria-label="Waveforms">
+            <div class="wave wave--a">
+              <canvas class="wave__canvas" id="wave-a"></canvas>
+              <div class="wave__playhead" aria-hidden="true"></div>
+              <span class="wave__tag">A</span>
+            </div>
+            <div class="wave wave--b">
+              <canvas class="wave__canvas" id="wave-b"></canvas>
+              <div class="wave__playhead" aria-hidden="true"></div>
+              <span class="wave__tag">B</span>
+            </div>
+          </section>
+
+          <section class="overviews" aria-label="Track overviews">
+            <div class="ov ov--a">
+              <canvas class="ov__canvas" id="ov-a"></canvas>
+            </div>
+            <div class="ov ov--b">
+              <canvas class="ov__canvas" id="ov-b"></canvas>
+            </div>
+            <div class="overviews__zoom mount" id="wave-zoom"></div>
+          </section>
+
+          <!-- ─────────── MIXER ─────────── -->
+          <section class="mixer" id="mixer" aria-label="Mixer">
+            <div class="chan chan--a" data-deck="a">
+              <div class="chan__knobs">
+                <div class="mount" id="trim-a"></div>
+                <div class="mount" id="hi-a"></div>
+                <div class="mount" id="mid-a"></div>
+                <div class="mount" id="low-a"></div>
+                <div class="mount chan__filter" id="filter-a"></div>
+              </div>
+              <div class="chan__strip">
+                <div class="vu"><canvas class="vu__canvas" id="vu-a"></canvas></div>
+                <div class="mount chan__vol" id="vol-a"></div>
+              </div>
+              <button class="cuebtn" id="btn-monitor-a" type="button" aria-pressed="false">
+                <span class="cuebtn__text">CUE</span>
+              </button>
+            </div>
+
+            <div class="mixer__master">
+              <div class="masterhead">
+                <span class="masterhead__k">MASTER</span>
+                <span class="masterhead__v mono" id="master-bpm">---.-</span>
+              </div>
+              <div class="mount" id="master-vol"></div>
+              <div class="vu vu--master"><canvas class="vu__canvas" id="vu-master"></canvas></div>
+              <div class="mount" id="master-src"></div>
+              <button class="panic" id="btn-panic" type="button">
+                <span class="panic__text">RESET FX</span>
+              </button>
+            </div>
+
+            <div class="chan chan--b" data-deck="b">
+              <div class="chan__knobs">
+                <div class="mount" id="trim-b"></div>
+                <div class="mount" id="hi-b"></div>
+                <div class="mount" id="mid-b"></div>
+                <div class="mount" id="low-b"></div>
+                <div class="mount chan__filter" id="filter-b"></div>
+              </div>
+              <div class="chan__strip">
+                <div class="vu"><canvas class="vu__canvas" id="vu-b"></canvas></div>
+                <div class="mount chan__vol" id="vol-b"></div>
+              </div>
+              <button class="cuebtn" id="btn-monitor-b" type="button" aria-pressed="false">
+                <span class="cuebtn__text">CUE</span>
+              </button>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ─────────── DECK B ─────────── -->
+        <section class="deck deck--b" id="deck-b" data-deck="b" aria-label="Deck B">
+          <header class="deck__head">
+            <span class="deck__badge">B</span>
+            <div class="deck__id">
+              <h2 class="deck__title" id="title-b">NO TRACK</h2>
+              <p class="deck__sub mono" id="sub-b">no track loaded</p>
+            </div>
+            <button class="deck__eject" id="btn-eject-b" type="button" title="Eject track">
+              <span aria-hidden="true">⏏</span><span class="sr-only">Eject deck B</span>
+            </button>
+          </header>
+
+          <div class="deck__stage">
+            <div class="deck__jog mount" id="jog-b"></div>
+            <div class="deck__readout">
+              <div class="readout readout--bpm">
+                <span class="readout__k">BPM</span>
+                <span class="readout__v mono" id="bpm-b">---.-</span>
+              </div>
+              <div class="readout">
+                <span class="readout__k">PITCH</span>
+                <span class="readout__v mono" id="pitch-read-b">+0.0%</span>
+              </div>
+              <div class="readout">
+                <span class="readout__k">ELAPSED</span>
+                <span class="readout__v mono" id="pos-b">0:00</span>
+              </div>
+              <div class="readout readout--warn" id="rem-wrap-b">
+                <span class="readout__k">REMAIN</span>
+                <span class="readout__v mono" id="rem-b">0:00</span>
+              </div>
+            </div>
+            <div class="deck__pitch mount" id="pitch-b"></div>
+          </div>
+
+          <div class="deck__transport">
+            <button class="xport xport--cue" id="btn-cue-b" type="button">
+              <span class="xport__text">CUE</span>
+            </button>
+            <button class="xport xport--play" id="btn-play-b" type="button" aria-pressed="false">
+              <span class="xport__glyph" aria-hidden="true"></span>
+              <span class="xport__text">PLAY</span>
+            </button>
+            <button class="xport xport--sync" id="btn-sync-b" type="button" aria-pressed="false">
+              <span class="xport__text">SYNC</span>
+            </button>
+            <button class="xport xport--load" id="btn-load-b" type="button">
+              <span class="xport__text">LOAD</span>
+            </button>
+          </div>
+
+          <div class="deck__pads">
+            <div class="padrow">
+              <span class="padrow__label">HOT CUES</span>
+              <div class="padrow__grid mount" id="cues-b"></div>
+            </div>
+            <div class="padrow">
+              <span class="padrow__label">AUTO LOOP · BEATS</span>
+              <div class="padrow__grid mount" id="loops-b"></div>
+            </div>
+            <div class="deck__loopctl">
+              <div class="mount" id="loopctl-b"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- ══════════════════════════ CROSSFADER ══════════════════════════ -->
+      <section class="crossbar" id="crossbar" aria-label="Crossfader">
+        <button class="automix" id="btn-automix" type="button" aria-pressed="false">
+          <span class="automix__text">SMOOTH MIX</span>
+          <span class="automix__hint mono" id="automix-hint">A → B · 16 BEATS</span>
+        </button>
+        <div class="crossbar__fader mount" id="crossfader"></div>
+        <div class="crossbar__curve mount" id="cf-curve"></div>
+      </section>
+
+      <!-- ══════════════════════════ RACK ══════════════════════════ -->
+      <footer class="rack" id="rack">
+        <section class="fxunit fxunit--a" data-deck="a" aria-label="Deck A effects">
+          <span class="fxunit__label">FX · A</span>
+          <p class="fxunit__hint mono" id="fx-hint-a">no effect selected · tap a pad</p>
+          <div class="fxunit__pads mount" id="fx-a"></div>
+          <div class="fxunit__knobs">
+            <div class="mount" id="fx-amt-a"></div>
+            <div class="mount" id="fx-wet-a"></div>
+          </div>
+        </section>
+
+        <section class="sampler" id="sampler-panel" aria-label="Sampler">
+          <div class="sampler__head">
+            <span class="sampler__label">SAMPLER</span>
+            <div class="mount sampler__vol" id="sampler-vol"></div>
+          </div>
+          <div class="sampler__grid mount" id="sampler"></div>
+        </section>
+
+        <section class="fxunit fxunit--b" data-deck="b" aria-label="Deck B effects">
+          <span class="fxunit__label">FX · B</span>
+          <p class="fxunit__hint mono" id="fx-hint-b">no effect selected · tap a pad</p>
+          <div class="fxunit__pads mount" id="fx-b"></div>
+          <div class="fxunit__knobs">
+            <div class="mount" id="fx-amt-b"></div>
+            <div class="mount" id="fx-wet-b"></div>
+          </div>
+        </section>
+      </footer>
+    </div>
+
+    <!-- ══════════════════════════ OVERLAYS ══════════════════════════ -->
+    <div class="boot" id="boot" role="dialog" aria-modal="true" aria-labelledby="boot-title">
+      <div class="boot__panel">
+        <span class="boot__stripe" aria-hidden="true"></span>
+        <p class="boot__eyebrow mono">SINCLAIR-CLASS PORTABLE AUDIO TERMINAL</p>
+        <h1 class="boot__title" id="boot-title">KOMBINE</h1>
+        <p class="boot__lede">
+          A two-deck DJ mixer built for fingers. Everything is one tap away, and
+          <strong>SYNC</strong> keeps your tracks locked together while you learn the rest.
+        </p>
+        <ul class="boot__list mono" id="boot-log"></ul>
+        <div class="boot__actions">
+          <button class="bigbtn bigbtn--primary" id="btn-boot-demo" type="button">
+            <span class="bigbtn__text">POWER ON WITH DEMO SET</span>
+            <span class="bigbtn__sub mono">two built-in funk loops, ready to mix</span>
+          </button>
+          <button class="bigbtn" id="btn-boot-files" type="button">
+            <span class="bigbtn__text">USE MY OWN TRACKS</span>
+            <span class="bigbtn__sub mono">mp3 · m4a · wav · flac · stays on your device</span>
+          </button>
+        </div>
+        <p class="boot__foot mono">
+          Best on iPad in landscape · headphones recommended · nothing is uploaded
+        </p>
+      </div>
+    </div>
+
+    <aside class="help" id="help" role="dialog" aria-modal="false" aria-labelledby="help-title" hidden>
+      <div class="help__panel">
+        <header class="help__head">
+          <h2 class="help__title" id="help-title">HOW TO DJ IN 60 SECONDS</h2>
+          <button class="help__close" id="btn-help-close" type="button">
+            <span aria-hidden="true">✕</span><span class="sr-only">Close help</span>
+          </button>
+        </header>
+        <ol class="help__steps" id="help-steps"></ol>
+        <div class="help__keys">
+          <h3 class="help__subtitle">KEYBOARD</h3>
+          <dl class="help__kbd mono" id="help-kbd"></dl>
+        </div>
+      </div>
+    </aside>
+
+    <div class="coach" id="coach" role="status" aria-live="polite" hidden>
+      <span class="coach__stripe" aria-hidden="true"></span>
+      <p class="coach__text" id="coach-text"></p>
+      <button class="coach__next" id="btn-coach-next" type="button">GOT IT</button>
+    </div>
+
+    <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+    <!-- Visually hidden but still RENDERED: iOS Safari will not open a picker for
+         a `display:none` input, which the `hidden` attribute implies. The accept
+         list names extensions as well as MIME types because the iOS Files and
+         iCloud pickers grey out perfectly good audio when given only `audio/*`. -->
+    <input
+      class="sr-only"
+      id="file-input"
+      type="file"
+      multiple
+      accept="audio/*,audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,audio/flac,audio/x-flac,audio/ogg,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.opus,.caf"
+    />
+
+    <div class="dropzone" id="dropzone" aria-hidden="true">
+      <p class="dropzone__text">DROP AUDIO TO LOAD</p>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

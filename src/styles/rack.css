@@ -1,0 +1,172 @@
+/*
+ * The rack: per-deck FX units flanking the sampler. Short and wide by design —
+ * every pixel it takes is a pixel the waveform windows lose.
+ *
+ * Both panels are laid out so a pad never has to be narrower than a fingertip:
+ * the column minimums below are the sum of four 44 px pads, their gaps, the
+ * knob cluster and the panel padding. Below that the ladder in layout.css takes
+ * over and the rack becomes a carousel instead of squeezing the keys.
+ */
+
+.rack {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(272px, 1.1fr) minmax(300px, 1fr);
+  /* Stated, not measured: the FX knobs and every pad in here are mounted by
+     script, and a rack that grew after the fact would take the height back out
+     of the waveform windows — and out of every canvas that had already sized
+     itself against them. */
+  grid-template-rows: var(--rack-h);
+  gap: var(--s-2);
+  align-items: stretch;
+  /* Left/right/bottom padding, including the safe area, comes from base.css. */
+  padding-top: var(--s-1);
+}
+
+/* ── stencil section labels ──────────────────────────────────────────── */
+
+.fxunit__label,
+.sampler__label {
+  font-family: var(--font-display);
+  font-size: var(--t-10);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.fxunit__label {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--edge);
+}
+
+/* ── FX unit ─────────────────────────────────────────────────────────── */
+
+/*
+ * Four rubber keys and two knobs under one quiet line of plain English. The
+ * hint is the only place in the product that explains what a control does, so
+ * it gets its own row and is never allowed to push the keys around.
+ */
+.fxunit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(var(--hit-min), 1fr);
+  align-items: center;
+  gap: 3px var(--s-2);
+}
+
+.fxunit__hint {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
+  font-size: var(--t-10);
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--text-dim);
+}
+
+.fxunit__pads {
+  grid-column: 1;
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-1);
+  align-items: stretch;
+  min-width: 0;
+}
+
+/* These four are the only pads with no second line, so the cap can carry a
+   wider word without the label ever wrapping or clipping. */
+.fxunit__pads .pad {
+  min-width: var(--hit-min);
+  padding: var(--s-1) var(--s-1);
+}
+
+/* REVERB is the longest label and the pad is the narrowest control in the rack,
+   so the label is allowed to shrink with the column rather than be clipped. */
+.fxunit__pads .pad__label {
+  font-size: clamp(var(--t-10), 1.05vw, var(--t-12));
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.fxunit__knobs {
+  grid-column: 2;
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: var(--s-2);
+  align-items: center;
+}
+
+.fxunit__knobs .knob--md {
+  --well: 46px;
+  --cap: 36px;
+  --gauge: 6;
+}
+
+/* ── sampler ─────────────────────────────────────────────────────────── */
+
+.sampler {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.sampler__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 56px;
+}
+
+.sampler__label {
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--edge);
+  align-self: stretch;
+}
+
+.sampler__vol {
+  min-width: var(--hit-min);
+}
+
+/* Eight one-shots, two rows of four. All eight are on the surface at once on a
+   landscape iPad — a bank you have to scroll is a bank you never use. */
+.sampler__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(var(--hit-min), 1fr));
+  gap: var(--s-1);
+  align-items: stretch;
+  min-width: 0;
+}
+
+/* One-shots read as a lit key bank: label large, cue time small underneath. */
+.sampler__grid .pad {
+  min-width: var(--hit-min);
+  padding: 2px;
+}
+
+.sampler__grid .pad__label {
+  font-size: var(--t-12);
+  letter-spacing: 0.1em;
+}
+
+/* "ONE SHOT" on all eight keys is a texture, not a reading: it stays on the
+   scale's floor so the label owns the cap. */
+.sampler__grid .pad__sub {
+  font-size: var(--t-10);
+  line-height: 1;
+  letter-spacing: 0.06em;
+}

@@ -1,0 +1,531 @@
+/*
+ * Deck panels, telemetry readouts, pad rows and the waveform windows.
+ *
+ * This is also where the four chamfered panels of the console get their shared
+ * chassis: deck.css is the first of the three dressing sheets to load, so the
+ * cut, the hairline frame and the Arc-Raiders corner ticks are defined once
+ * here instead of three times.
+ */
+
+/* ── deck identity ───────────────────────────────────────────────────── */
+/* `--deck` dresses the chrome; `--tint` is inherited by any widget inside that
+   does not carry its own `data-tint`. */
+[data-deck="a"] {
+  --deck: var(--deck-a);
+  --tint: var(--deck-a);
+}
+
+[data-deck="b"] {
+  --deck: var(--deck-b);
+  --tint: var(--deck-b);
+}
+
+/* ── shared panel chassis ────────────────────────────────────────────── */
+
+.deck,
+.mixer,
+.fxunit,
+.sampler {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--s-2);
+  background:
+    linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 42%, var(--bg) 100%);
+  /* Atari cut: top-left and bottom-right. Chamfered panels cannot cast an
+     outer shadow, so depth comes from the inset bevel and the substrate. */
+  clip-path: polygon(
+    var(--chamfer) 0,
+    100% 0,
+    100% calc(100% - var(--chamfer)),
+    calc(100% - var(--chamfer)) 100%,
+    0 100%,
+    0 var(--chamfer)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(232, 230, 222, 0.07),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.55),
+    inset 0 -24px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* LED rail: the panel's identity stripe down the uncut left edge. */
+.deck::before,
+.mixer::before,
+.fxunit::before,
+.sampler::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--chamfer);
+  bottom: 0;
+  width: 3px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    var(--deck, var(--edge-strong)) 0%,
+    color-mix(in srgb, var(--deck, var(--bone)) 14%, transparent) 100%
+  );
+}
+
+/* Corner ticks on the two square corners — the chamfer owns the other two. */
+.deck::after,
+.mixer::after,
+.fxunit::after,
+.sampler::after {
+  --tick: 10px;
+  --tickline: linear-gradient(var(--edge-strong), var(--edge-strong));
+  content: "";
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  background-image: var(--tickline), var(--tickline), var(--tickline), var(--tickline);
+  background-repeat: no-repeat;
+  background-size: var(--tick) 1px, 1px var(--tick), var(--tick) 1px, 1px var(--tick);
+  background-position: right top, right top, left bottom, left bottom;
+}
+
+/* ── deck frame ──────────────────────────────────────────────────────── */
+
+.deck {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: var(--s-2);
+  overflow: hidden;
+}
+
+/*
+ * Stated height, like every other row of the deck. The panel's flexible row is
+ * the platter, and the platter is a canvas: if the head or the telemetry could
+ * change height when the webfont swaps in or a track title arrives, the platter
+ * would be sized against a box that no longer exists.
+ */
+.deck__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-2);
+  height: 44px;
+}
+
+.deck__badge {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--deck);
+  color: var(--hazard-ink);
+  font-family: var(--font-display);
+  font-size: var(--t-16);
+  font-weight: 700;
+  line-height: 1;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+.deck__id {
+  min-width: 0;
+  padding-bottom: 3px;
+  border-bottom: 2px solid color-mix(in srgb, var(--deck) 55%, transparent);
+}
+
+.deck__title {
+  font-family: var(--font-display);
+  font-size: var(--t-14);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deck__sub {
+  font-size: var(--t-10);
+  line-height: 1.2;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deck__eject {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--hit-sm);
+  height: var(--hit-sm);
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--text-dim);
+  font-size: var(--t-16);
+  line-height: 1;
+  transition: color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+/* Grows a 40 px chip into a 48 px target without moving the chrome. */
+.deck__eject::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.deck__eject:active {
+  color: var(--red);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 60%, transparent);
+}
+
+@media (hover: hover) {
+  .deck__eject:hover {
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--edge-strong);
+  }
+}
+
+/* ── stage: platter, telemetry, pitch ────────────────────────────────── */
+
+.deck__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--s-2);
+  min-height: 0;
+}
+
+/*
+ * The platter is the one control whose size must not be inferred from anything
+ * inside it: `fitCanvas` pins the canvas backing store to the measured box, so
+ * a wrapper that took its height from its content would ratchet on every
+ * resize. Height comes from the stage row — definite all the way up to the
+ * 100dvh app grid — and the width follows from the ratio, capped so a tall
+ * deck cannot grow a platter wider than its column.
+ */
+.deck__jog {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  justify-self: center;
+  align-items: stretch;
+  height: 100%;
+  max-height: 216px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/*
+ * One row of four, spanning the whole stage at a stated height. Two rows of
+ * telemetry cost the platter forty pixels it has nowhere else to find, and
+ * four cells inside the platter's column alone are too narrow for a BPM with
+ * a decimal. The pitch fader keeps the platter's row beside it.
+ */
+.deck__readout {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: 1.35fr repeat(3, minmax(0, 1fr));
+  gap: var(--s-1);
+  height: 42px;
+}
+
+.deck__pitch {
+  grid-column: 2;
+  grid-row: 1;
+  align-items: stretch;
+}
+
+/* ── telemetry ───────────────────────────────────────────────────────── */
+
+.readout {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 3px var(--s-1) 2px;
+  border-radius: var(--r-sm);
+  background: var(--recess);
+  box-shadow: var(--sh-recess), 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.readout__k {
+  font-family: var(--font-display);
+  font-size: var(--t-10);
+  font-weight: 600;
+  line-height: 1;
+  /* ELAPSED is the longest key and overran its cell on a 1024-wide iPad, so the
+     tracking gives way before the word does. */
+  letter-spacing: clamp(0.02em, 0.5vw - 0.04em, 0.16em);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+/* Dot-matrix feel: wide tracking plus a hair of bloom, no bitmap. */
+.readout__v {
+  font-size: var(--t-14);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  color: var(--bone);
+  text-shadow: 0 0 5px color-mix(in srgb, var(--bone) 22%, transparent);
+  transition: color var(--dur) var(--ease), text-shadow var(--dur) var(--ease);
+}
+
+/* Five glyphs plus a decimal point have to clear a 60 px cell: the deck BPM
+   loses four points of size rather than its last digit. */
+.readout--bpm .readout__v {
+  font-size: var(--t-16);
+  letter-spacing: 0.04em;
+  color: var(--deck);
+  text-shadow: 0 0 7px color-mix(in srgb, var(--deck) 30%, transparent);
+}
+
+/* Last 30 seconds of the track. */
+.readout--warn[data-warn="true"] {
+  box-shadow: var(--sh-recess), 0 0 0 1px color-mix(in srgb, var(--red) 55%, transparent);
+}
+
+.readout--warn[data-warn="true"] .readout__k {
+  color: color-mix(in srgb, var(--red) 70%, var(--bone));
+}
+
+.readout--warn[data-warn="true"] .readout__v {
+  color: var(--red);
+  text-shadow: 0 0 7px color-mix(in srgb, var(--red) 35%, transparent);
+}
+
+/* ── transport ───────────────────────────────────────────────────────── */
+
+/* PLAY is the biggest thing on the deck: two rows tall and the widest column. */
+.deck__transport {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1fr;
+  grid-template-rows: repeat(2, minmax(24px, 1fr));
+  grid-template-areas:
+    "cue play sync"
+    "cue play load";
+  gap: var(--s-1);
+  min-height: 96px;
+}
+
+/* ── pads ────────────────────────────────────────────────────────────── */
+
+.deck__pads {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.padrow {
+  display: grid;
+  grid-template-rows: 12px auto;
+  gap: 3px;
+}
+
+.padrow__label {
+  font-family: var(--font-display);
+  font-size: var(--t-10);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+/*
+ * Both pad banks state their height before a single key exists. Script fills
+ * these mounts after the deck has already laid out, and the platter above them
+ * takes its size from what is left of the panel — a row that is empty now and
+ * 48 px tall later would hand the jog canvas a size that is wrong by then.
+ */
+.padrow__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: var(--hit);
+  gap: var(--s-1);
+  align-items: stretch;
+  min-height: var(--hit);
+}
+
+/* Five pads (nudge back, nudge forward, halve, double, exit) go straight into
+   the mount, so the mount itself is the grid. */
+.deck__loopctl {
+  display: grid;
+}
+
+.deck__loopctl.mount,
+.deck__loopctl .mount {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: var(--hit);
+  gap: var(--s-1);
+  align-items: stretch;
+  min-height: var(--hit);
+}
+
+/* Five across in a 230 px column: the pads keep the platform floor, not the
+   48 px comfort size the four-across banks can afford. */
+.deck__loopctl .pad {
+  min-width: var(--hit-min);
+}
+
+/* ══════════════════════════ WAVEFORM WINDOWS ══════════════════════════ */
+
+/*
+ * The two windows split whatever the centre column has left after the mixer
+ * and the overviews. They are the flexible row of the console on purpose: a
+ * hard `min-height` here is what clipped both canvases off the surface in the
+ * shipped build, because a grid track that cannot shrink overflows instead.
+ * The floor lives on `.centre` in layout.css, where it can be traded against
+ * the fixed rows around it.
+ */
+.waves {
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  min-height: 0;
+  overflow: hidden;
+  padding: 3px;
+  border-radius: var(--r-sm);
+  background: var(--recess);
+  box-shadow: var(--sh-recess), 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.wave {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg-deep);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  transition: box-shadow var(--dur) var(--ease);
+}
+
+.wave--a {
+  --deck: var(--deck-a);
+}
+
+.wave--b {
+  --deck: var(--deck-b);
+}
+
+.wave[data-loaded="false"] {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 60px rgba(0, 0, 0, 0.5);
+}
+
+.wave__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Fixed centre playhead — the waveform scrolls under it. */
+.wave__playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  pointer-events: none;
+  background: var(--bone);
+  box-shadow: 0 0 8px rgba(232, 230, 222, 0.55);
+}
+
+.wave__tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 6px 3px;
+  pointer-events: none;
+  background: var(--deck);
+  color: var(--hazard-ink);
+  font-family: var(--font-display);
+  font-size: var(--t-10);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+
+/* ── overviews ───────────────────────────────────────────────────────── */
+/*
+ * Two full-width track maps stacked, with the zoom switch parked in its own
+ * column beside them. The switch used to float over the waveform canvases,
+ * which put a 48 px control on top of the one surface you scrub with a finger.
+ *
+ * Both tracks are stated rather than `auto`: the switch is mounted by script
+ * after the overview canvases have already measured themselves, and an `auto`
+ * track would hand them a box that stops being true the moment it arrives.
+ */
+.overviews {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  grid-template-rows: 22px 22px;
+  gap: var(--s-1) var(--s-2);
+  align-items: center;
+}
+
+.overviews__zoom {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--bg-deep) 84%, transparent);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.overviews__zoom .seg {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0 var(--s-2) 0 var(--s-3);
+}
+
+/* The recess around the options is the panel itself here, so the switch is
+   exactly one 44 px control tall and the row stays 48. */
+.overviews__zoom .seg__opts {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.overviews__zoom .seg__opt {
+  padding: 0 var(--s-1);
+}
+
+.ov {
+  position: relative;
+  grid-column: 1;
+  height: 22px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--r-xs);
+  background: var(--bg-deep);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+
+.ov--a {
+  --deck: var(--deck-a);
+}
+
+.ov--b {
+  --deck: var(--deck-b);
+}
+
+.ov::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  pointer-events: none;
+  background: var(--deck);
+}
+
+.ov__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

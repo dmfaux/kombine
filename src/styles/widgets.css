@@ -1,0 +1,1170 @@
+/*
+ * The physical controls: knobs, faders, rubber keys, segmented switches, jog
+ * platters and the button family.
+ *
+ * Two rules govern this file.
+ * 1. Every duration is `var(--dur*)` so `prefers-reduced-motion` collapses it
+ *    from tokens.css. Never hardcode a transition time here.
+ * 2. Depth is built from inset shadows plus a single hard drop, so a
+ *    `clip-path` chamfer never eats the shadow. Where an outer shadow must
+ *    follow a chamfered silhouette, the filter goes on the element and the
+ *    clip-path on its ::before face.
+ */
+
+/* ── tint channel ─────────────────────────────────────────────────────── */
+/* Widgets carry `data-tint`; everything downstream reads `--tint`. */
+[data-tint] {
+  --tint: var(--bone);
+}
+[data-tint="hazard"] {
+  --tint: var(--hazard);
+}
+[data-tint="cyan"] {
+  --tint: var(--cyan);
+}
+[data-tint="red"] {
+  --tint: var(--red);
+}
+[data-tint="yellow"] {
+  --tint: var(--yellow);
+}
+[data-tint="green"] {
+  --tint: var(--green);
+}
+[data-tint="magenta"] {
+  --tint: var(--magenta);
+}
+[data-tint="bone"] {
+  --tint: var(--bone);
+}
+
+/* ── mount ────────────────────────────────────────────────────────────── */
+/* The box the integrator hands a widget. It must have a size of its own. */
+.mount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ══════════════════════════════ KNOB ══════════════════════════════════ */
+
+.knob {
+  --well: 60px;
+  --cap: 46px;
+  --gauge: 7;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  /* The well may be smaller than a fingertip; the widget box may not. */
+  min-width: var(--hit-min);
+  padding: 2px 0;
+}
+
+.knob--sm {
+  --well: var(--hit-min);
+  --cap: 34px;
+  --gauge: 6;
+}
+
+.knob--md {
+  --well: 60px;
+  --cap: 46px;
+}
+
+.knob--lg {
+  --well: 82px;
+  --cap: 66px;
+  --gauge: 8;
+}
+
+/* Machined recess: the gauge ring lives in the groove around the cap. */
+.knob__well {
+  position: relative;
+  width: var(--well);
+  height: var(--well);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(232, 230, 222, 0.05), transparent 62%),
+    var(--recess);
+  box-shadow: var(--sh-recess), 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+/* Detent lamp, parked in the 90 deg dead zone at the foot of the sweep. */
+.knob__well::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--led-off);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  transition: background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.knob[data-modified="true"] .knob__well::after {
+  background: var(--tint);
+  box-shadow: 0 0 6px var(--tint), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.knob__gauge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* r=42 => C=263.894. Rotated so the sweep runs 7:30 -> 12:00 -> 4:30 (270 deg
+   = 197.92 units) with the dead gap at the bottom. The widget sets the arc's
+   dasharray against exactly this geometry. */
+.knob__track,
+.knob__arc {
+  fill: none;
+  stroke-linecap: butt;
+  transform: rotate(135deg);
+  transform-origin: 50% 50%;
+  stroke-width: var(--gauge);
+}
+
+.knob__track {
+  stroke: var(--edge);
+  stroke-dasharray: 197.92 65.98;
+}
+
+.knob__arc {
+  stroke: var(--tint);
+}
+
+/* Bone polypropylene cap: lit crown, dark underside, hard key shadow. */
+.knob__cap {
+  position: absolute;
+  top: calc((var(--well) - var(--cap)) / 2);
+  left: calc((var(--well) - var(--cap)) / 2);
+  width: var(--cap);
+  height: var(--cap);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 22%, #FBF9F1, transparent 58%),
+    linear-gradient(180deg, var(--bone) 38%, var(--bone-dim));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.3),
+    0 2px 0 rgba(0, 0, 0, 0.5),
+    0 3px 6px rgba(0, 0, 0, 0.45);
+  transform: rotate(var(--angle, 0deg));
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+/* While a finger owns the cap it must track 1:1, never ease. */
+.knob[data-active="true"] .knob__cap {
+  transition: none;
+}
+
+/* Hard machined groove from the crown to the rim. */
+.knob__notch {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  width: 3px;
+  height: 36%;
+  margin-left: -1.5px;
+  border-radius: 1px;
+  background: #3C433F;
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.55), inset 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+
+.knob__label {
+  font-family: var(--font-display);
+  font-size: var(--t-10);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.knob__value {
+  font-size: var(--t-10);
+  line-height: 1.1;
+  color: var(--bone-dim);
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.knob[data-active="true"] .knob__value {
+  color: var(--tint);
+}
+
+.knob[data-active="true"] .knob__well {
+  box-shadow: var(--sh-recess), 0 0 0 1px var(--tint);
+}
+
+@media (hover: hover) {
+  .knob:hover .knob__cap {
+    background:
+      radial-gradient(circle at 50% 22%, #FFFFFF, transparent 58%),
+      linear-gradient(180deg, #F2F0E8 38%, var(--bone-dim));
+  }
+}
+
+/* ══════════════════════════════ FADER ═════════════════════════════════ */
+
+.fader {
+  --slot: 12px;
+  --cap-len: 30px;
+  --cap-wide: 40px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--s-1);
+}
+
+/* `align-self: stretch` rather than `height: 100%`: the mount is a flex box, so
+   stretching fills whatever the grid row gives it without a percentage that can
+   resolve against an auto height. */
+.fader--v {
+  flex-direction: column;
+  align-self: stretch;
+  min-width: var(--hit);
+}
+
+.fader--h {
+  flex-direction: row;
+  width: 100%;
+  min-height: var(--hit);
+}
+
+.fader__label,
+.fader__value {
+  font-size: var(--t-10);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.fader__label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.fader__value {
+  color: var(--bone-dim);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.fader[data-active="true"] .fader__value {
+  color: var(--tint);
+}
+
+/* Recessed slot. Narrow on purpose — the touch zone is widened below. */
+.fader__track {
+  position: relative;
+  border-radius: var(--r-sm);
+  background: var(--recess);
+  box-shadow: var(--sh-recess), 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+/* The throw is set by the strip row that owns the fader, so the slot only
+   carries a floor low enough for the shortest rung on the ladder. */
+.fader--v .fader__track {
+  flex: 1 1 auto;
+  width: var(--slot);
+  min-height: 36px;
+}
+
+.fader--h .fader__track {
+  flex: 1 1 auto;
+  height: var(--slot);
+  min-width: 96px;
+}
+
+/* Transparent grab zone: a 12 px slot must still be a 48 px target. */
+.fader__track::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.fader--v .fader__track::before {
+  width: var(--hit);
+  height: calc(100% + var(--s-2));
+}
+
+.fader--h .fader__track::before {
+  width: calc(100% + var(--s-2));
+  height: var(--hit);
+}
+
+/* Screen-printed scale, eight divisions. */
+.fader__scale {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.fader--v .fader__scale {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--edge) 0 1px,
+    transparent 1px 12.5%
+  );
+}
+
+.fader--h .fader__scale {
+  background-image: repeating-linear-gradient(to right, var(--edge) 0 1px, transparent 1px 12.5%);
+}
+
+/* Emissive travel. Non-centred faders fill from the origin using `--fill`;
+   centred ones (pitch, crossfader) draw a bar between the middle and `--pos`,
+   which needs only min()/max() and never a negative length. */
+.fader__fill {
+  position: absolute;
+  border-radius: inherit;
+  background: var(--tint);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--tint) 45%, transparent);
+}
+
+.fader--v .fader__fill {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--fill, 0) * 100%);
+}
+
+.fader--h .fader__fill {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--fill, 0) * 100%);
+}
+
+.fader--v[data-centred="true"] .fader__fill {
+  bottom: calc(min(var(--pos, 0.5), 0.5) * 100%);
+  height: calc((max(var(--pos, 0.5), 0.5) - min(var(--pos, 0.5), 0.5)) * 100%);
+}
+
+.fader--h[data-centred="true"] .fader__fill {
+  left: calc(min(var(--pos, 0.5), 0.5) * 100%);
+  width: calc((max(var(--pos, 0.5), 0.5) - min(var(--pos, 0.5), 0.5)) * 100%);
+}
+
+/* Centre detent: a machined witness mark either side of the slot. */
+.fader[data-centred="true"] .fader__track::after {
+  content: "";
+  position: absolute;
+  background: var(--edge-strong);
+}
+
+.fader--v[data-centred="true"] .fader__track::after {
+  left: -5px;
+  right: -5px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+}
+
+.fader--h[data-centred="true"] .fader__track::after {
+  top: -5px;
+  bottom: -5px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+}
+
+/* Bone cap with a rubber grip and a hard index line. Travel is inset by the
+   cap so `--pos:0` and `--pos:1` sit flush with the ends of the slot. */
+.fader__cap {
+  position: absolute;
+  background:
+    linear-gradient(180deg, #FBF9F1, var(--bone) 42%, var(--bone-dim));
+  border-radius: var(--r-sm);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -2px 2px rgba(0, 0, 0, 0.28),
+    0 2px 0 rgba(0, 0, 0, 0.55),
+    0 4px 8px rgba(0, 0, 0, 0.45);
+  transition: bottom var(--dur-fast) var(--ease), left var(--dur-fast) var(--ease);
+}
+
+.fader--v .fader__cap {
+  left: 50%;
+  width: var(--cap-wide);
+  height: var(--cap-len);
+  margin-left: calc(var(--cap-wide) / -2);
+  bottom: calc(var(--pos, 0) * (100% - var(--cap-len)));
+}
+
+.fader--h .fader__cap {
+  top: 50%;
+  width: var(--cap-len);
+  height: var(--cap-wide);
+  margin-top: calc(var(--cap-wide) / -2);
+  left: calc(var(--pos, 0) * (100% - var(--cap-len)));
+}
+
+.fader[data-active="true"] .fader__cap {
+  transition: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -2px 2px rgba(0, 0, 0, 0.28),
+    0 1px 0 rgba(0, 0, 0, 0.55),
+    0 0 0 2px color-mix(in srgb, var(--tint) 70%, transparent);
+}
+
+/* Index line: the thing the eye actually reads the value from. */
+.fader--v .fader__cap::after,
+.fader--h .fader__cap::after {
+  content: "";
+  position: absolute;
+  background: #3C433F;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.fader--v .fader__cap::after {
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+}
+
+.fader--h .fader__cap::after {
+  top: 3px;
+  bottom: 3px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+}
+
+.fader__grip {
+  position: absolute;
+  inset: 4px 5px;
+  border-radius: 1px;
+}
+
+.fader--v .fader__grip {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.22) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+.fader--h .fader__grip {
+  background-image: repeating-linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.22) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+/* ══════════════════════════════ PAD ═══════════════════════════════════ */
+
+/* ZX Spectrum rubber key. The chamfer is clipped on ::before (the key face) so
+   the hard drop shadow, which is a filter on the button, still traces it. */
+.pad {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  place-items: center;
+  gap: 2px;
+  min-width: var(--hit);
+  min-height: var(--hit);
+  padding: var(--s-1) 2px;
+  color: var(--text);
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.6));
+  transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.pad::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--r-sm);
+  /* Atari chamfer: top-left and bottom-right cut. */
+  clip-path: polygon(
+    7px 0,
+    100% 0,
+    100% calc(100% - 7px),
+    calc(100% - 7px) 100%,
+    0 100%,
+    0 7px
+  );
+  background:
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--raised) 0%, #1C211F 62%, #151A18 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(232, 230, 222, 0.14),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+  transition: background-color var(--dur) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+/* Real key travel: the cap drops onto its stop and the bevel collapses. */
+.pad:active,
+.pad[data-active="true"] {
+  transform: translateY(1px);
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+}
+
+.pad:active::before,
+.pad[data-active="true"]::before {
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.4),
+    inset 0 -1px 0 rgba(232, 230, 222, 0.06),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.pad__led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--led-off);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+  transition: background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.pad[data-state="empty"] .pad__led {
+  background: #1A1F1D;
+}
+
+.pad[data-state="idle"] .pad__led {
+  background: color-mix(in srgb, var(--tint) 32%, var(--led-off));
+}
+
+.pad[data-state="armed"] .pad__led {
+  background: var(--tint);
+}
+
+/* Only a lit lamp is allowed to emit. */
+.pad[data-state="active"] .pad__led {
+  background: var(--tint);
+  box-shadow: 0 0 9px var(--tint), inset 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+.pad[data-state="active"]::before {
+  box-shadow:
+    inset 0 1px 0 rgba(232, 230, 222, 0.14),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px color-mix(in srgb, var(--tint) 65%, transparent);
+}
+
+.pad[data-state="empty"] {
+  color: var(--text-dim);
+}
+
+/* Inert, not merely dim: a hatched cap, no key shadow, a dead lamp. */
+.pad[data-state="disabled"] {
+  color: var(--text-dim);
+  filter: none;
+  pointer-events: none;
+}
+
+.pad[data-state="disabled"]::before {
+  background:
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.34) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, #171B19 0%, #121614 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.pad[data-state="disabled"] .pad__led {
+  background: #151A18;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+/* Hit blink: instant on (0 s), decays over --dur when the attribute clears. */
+.pad[data-flash="true"] {
+  color: var(--hazard-ink);
+}
+
+.pad[data-flash="true"]::before {
+  background: var(--bone);
+  transition-duration: 0s;
+}
+
+.pad[data-flash="true"] .pad__led {
+  background: var(--hazard-ink);
+  box-shadow: none;
+  transition-duration: 0s;
+}
+
+.pad__label {
+  font-family: var(--font-display);
+  font-size: var(--t-14);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Explicit colours rather than an alpha on currentColor: a 72 % bone over the
+   key face lands under 4.5:1 on the darker states. */
+.pad__sub {
+  font-size: var(--t-10);
+  line-height: 1.1;
+  color: var(--bone-dim);
+}
+
+.pad[data-state="empty"] .pad__sub,
+.pad[data-state="disabled"] .pad__sub {
+  color: var(--text-dim);
+}
+
+.pad[data-flash="true"] .pad__sub {
+  color: var(--hazard-ink);
+}
+
+@media (hover: hover) {
+  .pad:not([data-state="disabled"]):hover::before {
+    background:
+      repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 3px),
+      linear-gradient(180deg, #2B312E 0%, #1F2422 62%, #171C1A 100%);
+  }
+}
+
+/* ═══════════════════════════ SEGMENTED ════════════════════════════════ */
+
+.seg {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.seg__label {
+  font-family: var(--font-display);
+  font-size: var(--t-10);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.seg__opts {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-sm);
+  background: var(--recess);
+  box-shadow: var(--sh-recess), 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+/* A two-letter option (A | B on the tempo source and the deck switch) has no
+   text to make it wide, so the floor is stated in both axes: the measured hit
+   box is the one that matters, not the glyph inside it. */
+.seg__opt {
+  flex: 1 1 auto;
+  min-width: var(--hit-min);
+  min-height: var(--hit-min);
+  padding: 0 var(--s-2);
+  border-radius: var(--r-xs);
+  font-family: var(--font-display);
+  font-size: var(--t-11);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-dim);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.seg__opt[aria-checked="true"] {
+  background: var(--tint);
+  color: var(--hazard-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+}
+
+/* Out of service reads as a hatched cap, not as faint text: `--text-faint`
+   never carries type anywhere in this product because it cannot clear 4.5:1. */
+.seg__opt:disabled {
+  color: var(--text-dim);
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(0, 0, 0, 0.34) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.seg__opt:disabled[aria-checked="true"] {
+  background: var(--raised);
+  color: var(--text-dim);
+}
+
+@media (hover: hover) {
+  .seg__opt:not([aria-checked="true"]):not(:disabled):hover {
+    background: rgba(232, 230, 222, 0.08);
+    color: var(--text);
+  }
+}
+
+/* ══════════════════════════════ JOG ═══════════════════════════════════ */
+
+/*
+ * The platter face is drawn by the canvas; everything here is the plinth it is
+ * bolted into. The wrapper takes its size from the deck stage, never from the
+ * canvas, so `min-height` is 0 on purpose.
+ */
+.jog {
+  position: relative;
+  display: block;
+  align-self: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background:
+    radial-gradient(
+      circle at 50% 46%,
+      color-mix(in srgb, var(--tint) 12%, transparent) 0%,
+      transparent 66%
+    ),
+    linear-gradient(180deg, var(--panel-2) 0%, var(--recess) 100%);
+  clip-path: polygon(
+    var(--chamfer) 0,
+    100% 0,
+    100% calc(100% - var(--chamfer)),
+    calc(100% - var(--chamfer)) 100%,
+    0 100%,
+    0 var(--chamfer)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(232, 230, 222, 0.08),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.5),
+    inset 0 0 40px rgba(0, 0, 0, 0.55);
+}
+
+.jog[data-deck="a"] {
+  --tint: var(--deck-a);
+}
+
+.jog[data-deck="b"] {
+  --tint: var(--deck-b);
+}
+
+/* Machined rim around the platter: a hairline in the deck colour that turns up
+   while the deck runs, so a stopped platter never reads as an empty disc. */
+.jog::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tint) 26%, transparent),
+    inset 0 0 18px color-mix(in srgb, var(--tint) 10%, transparent);
+}
+
+.jog[data-playing="true"]::after {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tint) 46%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--tint) 16%, transparent);
+}
+
+.jog__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.jog__hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  pointer-events: none;
+}
+
+/* A soft scrim over the hub so the time stays readable across the platter art. */
+.jog__hud::before {
+  content: "";
+  position: absolute;
+  width: 54%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(5, 7, 6, 0.82) 0 58%, rgba(5, 7, 6, 0) 100%);
+}
+
+.jog__time,
+.jog__state {
+  position: relative;
+}
+
+.jog__time {
+  font-size: var(--t-20);
+  line-height: 1.1;
+  font-weight: 500;
+  color: var(--bone);
+}
+
+.jog__state {
+  font-family: var(--font-display);
+  font-size: var(--t-10);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--text-dim);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.jog[data-playing="true"] .jog__state {
+  color: var(--tint);
+}
+
+.jog[data-scratching="true"] .jog__state {
+  color: var(--yellow);
+}
+
+.jog[data-scratching="true"] {
+  box-shadow:
+    inset 0 1px 0 rgba(232, 230, 222, 0.08),
+    inset 0 0 0 2px color-mix(in srgb, var(--yellow) 60%, transparent),
+    inset 0 0 40px rgba(0, 0, 0, 0.55);
+}
+
+/* ═══════════════════════ BUTTON FAMILY ════════════════════════════════ */
+
+/*
+ * `.xport`, `.cuebtn`, `.tool`, `.panic` and `.automix` share one chassis:
+ * chamfered face on ::before, hard drop on the element, tinted face when
+ * latched. The differences are size, weight and which colour means "on".
+ */
+.xport,
+.cuebtn,
+.tool,
+.panic,
+.automix {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: var(--hit);
+  padding: 0 var(--s-3);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.6));
+  transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.xport::before,
+.cuebtn::before,
+.tool::before,
+.panic::before,
+.automix::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--r-sm);
+  clip-path: polygon(
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%,
+    0 8px
+  );
+  background: linear-gradient(180deg, var(--raised) 0%, #1C211F 60%, #151A18 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(232, 230, 222, 0.14),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+  transition: background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.xport:active,
+.cuebtn:active,
+.tool:active,
+.panic:active,
+.automix:active {
+  transform: translateY(1px);
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+}
+
+.xport:active::before,
+.cuebtn:active::before,
+.tool:active::before,
+.panic:active::before,
+.automix:active::before {
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.4),
+    inset 0 -1px 0 rgba(232, 230, 222, 0.06),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+@media (hover: hover) {
+  .xport:hover::before,
+  .cuebtn:hover::before,
+  .tool:hover::before,
+  .panic:hover::before,
+  .automix:hover::before {
+    background: linear-gradient(180deg, #2B312E 0%, #1F2422 60%, #171C1A 100%);
+  }
+}
+
+.xport__text,
+.panic__text,
+.cuebtn__text,
+.tool__text,
+.automix__text {
+  font-size: var(--t-12);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* ── transport ────────────────────────────────────────────────────────── */
+
+.xport {
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: 0 var(--s-2);
+}
+
+/* PLAY owns the deck: biggest face, biggest glyph, deck-coloured when running. */
+.xport--play {
+  grid-area: play;
+}
+
+.xport--play .xport__text {
+  font-size: var(--t-16);
+  letter-spacing: 0.16em;
+}
+
+.xport__glyph {
+  width: 20px;
+  height: 22px;
+  background: currentColor;
+  clip-path: polygon(8% 0, 100% 50%, 8% 100%);
+}
+
+.xport--play[aria-pressed="true"] .xport__glyph {
+  /* Pause bars. */
+  clip-path: none;
+  background: linear-gradient(
+    90deg,
+    currentColor 0 32%,
+    transparent 32% 68%,
+    currentColor 68% 100%
+  );
+}
+
+.xport--play[aria-pressed="true"] {
+  color: var(--hazard-ink);
+}
+
+.xport--play[aria-pressed="true"]::before {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tint) 88%, #FFFFFF) 0%,
+    var(--tint) 55%,
+    color-mix(in srgb, var(--tint) 78%, #000000) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.28),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.xport--cue {
+  grid-area: cue;
+}
+
+.xport--cue .xport__text {
+  font-size: var(--t-14);
+  letter-spacing: 0.14em;
+}
+
+.xport--cue:active {
+  color: var(--yellow);
+}
+
+.xport--sync {
+  grid-area: sync;
+}
+
+/* Locked beatgrid reads green — the one thing a beginner must trust. */
+.xport--sync[aria-pressed="true"] {
+  color: var(--hazard-ink);
+}
+
+.xport--sync[aria-pressed="true"]::before {
+  background: linear-gradient(180deg, #6CF176 0%, var(--green) 55%, #2FB038 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.xport--load {
+  grid-area: load;
+}
+
+.xport--load .xport__text,
+.xport--sync .xport__text {
+  font-size: var(--t-12);
+}
+
+/* ── channel monitor ─────────────────────────────────────────────────── */
+
+.cuebtn {
+  padding: 0 var(--s-2);
+}
+
+.cuebtn[aria-pressed="true"] {
+  color: var(--hazard-ink);
+}
+
+.cuebtn[aria-pressed="true"]::before {
+  background: linear-gradient(180deg, #FBE95A 0%, var(--yellow) 55%, #C2A900 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+/* ── topbar chips ────────────────────────────────────────────────────── */
+
+.tool {
+  gap: var(--s-2);
+  padding: 0 var(--s-3);
+}
+
+.tool__text {
+  font-size: var(--t-11);
+  letter-spacing: 0.14em;
+}
+
+.tool__meta {
+  font-family: var(--font-mono);
+  font-size: var(--t-11);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--bone-dim);
+}
+
+.tool__led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--led-off);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+  transition: background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.tool[aria-pressed="true"] .tool__led[data-led="rec"] {
+  background: var(--red);
+  box-shadow: 0 0 9px var(--red);
+  animation: rec-blink 1.2s steps(1, end) infinite;
+}
+
+.tool[aria-pressed="true"] {
+  color: var(--text);
+}
+
+.tool[aria-pressed="true"]::before {
+  background: linear-gradient(180deg, #333935 0%, #222825 60%, #191E1C 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(232, 230, 222, 0.16),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px var(--edge-strong);
+}
+
+.tool--link {
+  color: var(--cyan);
+}
+
+@keyframes rec-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool[aria-pressed="true"] .tool__led[data-led="rec"] {
+    animation: none;
+  }
+}
+
+/* ── panic & automix ─────────────────────────────────────────────────── */
+
+.panic {
+  width: 100%;
+  min-height: var(--hit-sm);
+  padding: 0 var(--s-2);
+  color: var(--bone-dim);
+}
+
+.panic__text {
+  font-size: var(--t-10);
+  letter-spacing: 0.12em;
+}
+
+.panic:active {
+  color: var(--red);
+}
+
+.automix {
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  padding: var(--s-1) var(--s-3);
+  text-align: left;
+}
+
+.automix__hint {
+  font-family: var(--font-mono);
+  font-size: var(--t-10);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.automix[aria-pressed="true"] {
+  color: var(--hazard-ink);
+}
+
+/* A dimmed grey on a hazard face lands near 3:1, so latched hints use full ink. */
+.automix[aria-pressed="true"] .automix__hint {
+  color: var(--hazard-ink);
+}
+
+.automix[aria-pressed="true"]::before {
+  background: linear-gradient(180deg, #FF8C4C 0%, var(--hazard) 55%, #CC4D08 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.28),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}

@@ -1,0 +1,132 @@
+/*
+ * SINCLAIR SALVAGE — the single source of truth for the visual world.
+ *
+ * British 1982 industrial plastic (Atari chamfers, ZX Spectrum rubber + rainbow
+ * stripe, C5 bone polypropylene) rebuilt as near-future field equipment.
+ *
+ * Every value here is mirrored by the FALLBACK table in src/ui/tokens.ts so the
+ * canvas renderers agree with the DOM. Changing a colour means changing both.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* ── substrate ─────────────────────────────────────────────────────── */
+  --bg: #0A0C0B;
+  --bg-deep: #050706;
+  --panel: #121614;
+  --panel-2: #181D1B;
+  --raised: #242A27;
+  --recess: #0C0F0E;
+  --edge: rgba(232,230,222,0.14);
+  --edge-strong: rgba(232,230,222,0.32);
+
+  /* ── bone polypropylene (physical control caps) ────────────────────── */
+  --bone: #E8E6DE;
+  --bone-dim: #B9B7AC;
+
+  /* ── ink ───────────────────────────────────────────────────────────── */
+  --text: #E8E6DE;
+  --text-dim: #9AA09B;
+  --text-faint: #5E6663;
+
+  /* ── signal ────────────────────────────────────────────────────────── */
+  --hazard: #FF6A17;
+  --hazard-ink: #180901;
+  --cyan: #22E0E0;
+  --red: #FF3B2F;
+  --yellow: #F2D200;
+  --green: #3DE04A;
+  --magenta: #F048C6;
+
+  /* ── deck identity ─────────────────────────────────────────────────── */
+  --deck-a: #FF6A17;
+  --deck-b: #22E0E0;
+
+  /* ── waveform bands ────────────────────────────────────────────────── */
+  --band-low: #FF3B2F;
+  --band-mid: #F2D200;
+  --band-high: #22E0E0;
+
+  /* ── indicators & grid ─────────────────────────────────────────────── */
+  --led-off: #2A302D;
+  --grid-beat: rgba(232,230,222,0.10);
+  --grid-bar: rgba(232,230,222,0.28);
+
+  /* ── Sinclair rainbow, top to bottom ───────────────────────────────── */
+  --stripe-1: var(--red);
+  --stripe-2: var(--yellow);
+  --stripe-3: var(--green);
+  --stripe-4: var(--cyan);
+
+  /* ── geometry ──────────────────────────────────────────────────────── */
+  --r-xs: 1px;
+  --r-sm: 2px;
+  --r-md: 4px;
+  --chamfer: 12px;
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 48px;
+
+  /* Touch targets. Never scaled down by a media query.
+     `--hit-min` is the hard platform floor: nothing interactive may be smaller
+     in either axis. `--hit-sm` is a visual size, only used where a transparent
+     pseudo-element grows the target back up to --hit. */
+  --hit: 48px;
+  --hit-sm: 40px;
+  --hit-min: 44px;
+
+  /* ── type ──────────────────────────────────────────────────────────── */
+  --font-display: "Chakra Petch", "Chakra Petch Fallback", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* IBM Plex, not Inter: Inter is the default face of every generated UI, and
+     Plex is literally the typographic voice of 1980s industrial computing. */
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+
+  --t-10: 10px;
+  --t-11: 11px;
+  --t-12: 12px;
+  --t-14: 14px;
+  --t-16: 16px;
+  --t-20: 20px;
+  --t-28: 28px;
+  --t-40: 40px;
+
+  /* ── depth ─────────────────────────────────────────────────────────── */
+  /* Panels sit in the substrate: one bright top hairline, deep drop. */
+  --sh-panel: inset 0 1px 0 rgba(232, 230, 222, 0.05), 0 10px 24px rgba(0, 0, 0, 0.55);
+  /* Raised plastic: lit top bevel, dark underside, hard 2px key shadow. */
+  --sh-raised: inset 0 1px 0 rgba(232, 230, 222, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 2px 0 rgba(0, 0, 0, 0.6), 0 5px 10px rgba(0, 0, 0, 0.42);
+  /* Machined recess: shadow falls in from the top edge. */
+  --sh-recess: inset 0 2px 5px rgba(0, 0, 0, 0.72), inset 0 -1px 0 rgba(232, 230, 222, 0.06);
+
+  --glow-hazard: 0 0 0 1px rgba(255, 106, 23, 0.55), 0 0 10px rgba(255, 106, 23, 0.38);
+  --glow-cyan: 0 0 0 1px rgba(34, 224, 224, 0.55), 0 0 10px rgba(34, 224, 224, 0.38);
+
+  /* ── motion: mechanical, never elastic ─────────────────────────────── */
+  --dur-fast: 90ms;
+  --dur: 140ms;
+  --dur-slow: 240ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/*
+ * Every transition and animation in this project takes its duration from one of
+ * the three tokens above, so collapsing them here disables motion everywhere
+ * without a single specificity fight or `!important`. Keyframe animations with
+ * their own timing (only the record LED) opt out locally.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 1ms;
+    --dur: 1ms;
+    --dur-slow: 1ms;
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "kombine",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Kombine — a touch-first web DJ mixer for beginners.",
+  "scripts": {
+    "dev": "vite",
+    "dev:device": "vite --mode device",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8"
+  }
+}

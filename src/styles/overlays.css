@@ -1,0 +1,669 @@
+/*
+ * Overlays: the boot terminal, the help sheet, the coach chip, toasts and the
+ * drop target.
+ *
+ * These live outside `.app`, so anything that depends on app state is written
+ * as a sibling combinator. Everything animates on transform/opacity only, and
+ * every duration is a `--dur*` token so reduced motion collapses it to instant.
+ */
+
+/* ══════════════════════════════ BOOT ══════════════════════════════════ */
+
+.boot:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(var(--s-5), env(safe-area-inset-top)) var(--s-4)
+    max(var(--s-5), env(safe-area-inset-bottom));
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(255, 106, 23, 0.08), transparent 60%),
+    radial-gradient(120% 120% at 50% 100%, transparent 40%, rgba(0, 0, 0, 0.85) 100%),
+    var(--bg-deep);
+}
+
+.boot__panel {
+  position: relative;
+  width: min(660px, 100%);
+  padding: var(--s-6) var(--s-6) var(--s-5);
+  background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 45%, var(--bg) 100%);
+  clip-path: polygon(
+    var(--chamfer) 0,
+    100% 0,
+    100% calc(100% - var(--chamfer)),
+    calc(100% - var(--chamfer)) 100%,
+    0 100%,
+    0 var(--chamfer)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(232, 230, 222, 0.08),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  animation: boot-rise var(--dur-slow) var(--ease) both;
+}
+
+/* The rainbow is the badge on the case. */
+.boot__stripe {
+  display: block;
+  width: 96px;
+  height: 10px;
+  margin-bottom: var(--s-3);
+  background: linear-gradient(
+    90deg,
+    var(--stripe-1) 0 25%,
+    var(--stripe-2) 25% 50%,
+    var(--stripe-3) 50% 75%,
+    var(--stripe-4) 75% 100%
+  );
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.boot__eyebrow {
+  font-size: var(--t-10);
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.boot__title {
+  margin: var(--s-1) 0 var(--s-2);
+  font-family: var(--font-display);
+  font-size: clamp(var(--t-28), 6.5vw, var(--t-40));
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0.2em;
+  color: var(--bone);
+  text-shadow: 0 0 24px rgba(232, 230, 222, 0.18);
+}
+
+.boot__lede {
+  max-width: 52ch;
+  font-size: var(--t-16);
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.boot__list {
+  display: grid;
+  gap: 1px;
+  margin: var(--s-4) 0;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--recess);
+  box-shadow: var(--sh-recess);
+}
+
+/* Nothing has been logged yet: an empty recess reads as a broken panel. */
+.boot__list:empty {
+  display: none;
+}
+
+.boot__logline {
+  font-size: var(--t-11);
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  color: var(--bone-dim);
+}
+
+.boot__logline::before {
+  content: "› ";
+  color: var(--green);
+}
+
+.boot__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--s-2);
+  margin-bottom: var(--s-4);
+}
+
+.bigbtn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-height: 76px;
+  padding: var(--s-3) var(--s-4);
+  color: var(--text);
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.65));
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.bigbtn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--r-sm);
+  clip-path: polygon(
+    10px 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%,
+    0 10px
+  );
+  background: linear-gradient(180deg, var(--raised) 0%, #1C211F 60%, #151A18 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(232, 230, 222, 0.14),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.bigbtn:active {
+  transform: translateY(1px);
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.65));
+}
+
+/* Hazard fill, ink text: there is no mistaking which button starts the mix. */
+.bigbtn--primary {
+  color: var(--hazard-ink);
+}
+
+.bigbtn--primary::before {
+  background: linear-gradient(180deg, #FF8C4C 0%, var(--hazard) 52%, #CC4D08 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.28),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.bigbtn__text {
+  font-family: var(--font-display);
+  font-size: var(--t-16);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.bigbtn__sub {
+  font-size: var(--t-11);
+  line-height: 1.3;
+  color: var(--text-dim);
+}
+
+/* Ink on a hazard face: the dimmed grey would drop under 4.5:1. */
+.bigbtn--primary .bigbtn__sub {
+  color: var(--hazard-ink);
+}
+
+.boot__foot {
+  font-size: var(--t-10);
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  color: var(--bone-dim);
+}
+
+/*
+ * Side by side, the second choice wraps to three lines on a phone and the two
+ * buttons stop looking like a pair. One column, full-width taps instead.
+ */
+@media (max-width: 560px) {
+  .boot__panel {
+    padding: var(--s-5) var(--s-4) var(--s-4);
+  }
+
+  .boot__actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bigbtn {
+    min-height: 68px;
+  }
+}
+
+@media (hover: hover) {
+  .bigbtn:hover::before {
+    background: linear-gradient(180deg, #2B312E 0%, #1F2422 60%, #171C1A 100%);
+  }
+
+  .bigbtn--primary:hover::before {
+    background: linear-gradient(180deg, #FF9A60 0%, #FF7526 52%, #D55409 100%);
+  }
+}
+
+@keyframes boot-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ══════════════════════════════ HELP ══════════════════════════════════ */
+
+.help:not([hidden]) {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  width: min(420px, 92vw);
+}
+
+.help__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  width: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(var(--s-4), env(safe-area-inset-top)) var(--s-4)
+    max(var(--s-4), env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: -1px 0 0 var(--edge), -16px 0 36px rgba(0, 0, 0, 0.6);
+  animation: sheet-right var(--dur) var(--ease) both;
+}
+
+.help__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.help__title,
+.help__subtitle {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--bone);
+}
+
+.help__title {
+  font-size: var(--t-20);
+  line-height: 1.15;
+  letter-spacing: 0.1em;
+}
+
+.help__subtitle {
+  margin-bottom: var(--s-2);
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--edge);
+  font-size: var(--t-11);
+  letter-spacing: 0.22em;
+  color: var(--text-dim);
+}
+
+.help__close {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--hit-sm);
+  height: var(--hit-sm);
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--text-dim);
+  font-size: var(--t-14);
+  transition: color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.help__close::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.help__close:active {
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .help__close:hover {
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--edge-strong);
+  }
+}
+
+.help__keys {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.help__steps {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.help__step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s-2);
+  font-size: var(--t-14);
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.help__step-n {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: var(--hazard);
+  color: var(--hazard-ink);
+  font-family: var(--font-display);
+  font-size: var(--t-12);
+  font-weight: 700;
+  line-height: 1;
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+}
+
+.help__kbd {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-1) var(--s-3);
+  align-items: baseline;
+}
+
+.help__key {
+  padding: 2px var(--s-2);
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  box-shadow: inset 0 1px 0 rgba(232, 230, 222, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.45);
+  font-size: var(--t-11);
+  line-height: 1.4;
+  color: var(--bone);
+  white-space: nowrap;
+}
+
+.help__def {
+  font-size: var(--t-12);
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+@keyframes sheet-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sheet-bottom {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Bottom sheet once a side sheet would swallow the console. */
+@media (max-width: 560px) {
+  .help:not([hidden]) {
+    top: auto;
+    left: 0;
+    width: auto;
+    height: min(78dvh, 100%);
+  }
+
+  .help__panel {
+    box-shadow: 0 -1px 0 var(--edge), 0 -16px 36px rgba(0, 0, 0, 0.6);
+    animation-name: sheet-bottom;
+  }
+}
+
+/* ══════════════════════════════ COACH ═════════════════════════════════ */
+
+/*
+ * The chip lives in the status lane `.app` reserves along the foot of the case
+ * (see `--lane-h` in layout.css), so it can never come to rest on top of the
+ * sampler or the FX keys the way a free-floating overlay did. `left`/`right`
+ * plus `margin-inline: auto` centre it inside whatever the lane has left after
+ * the toast stack, which is why there is no translate here.
+ */
+.coach:not([hidden]) {
+  position: fixed;
+  left: max(var(--s-3), env(safe-area-inset-left));
+  right: max(var(--s-3), env(safe-area-inset-right));
+  bottom: max(var(--s-1), env(safe-area-inset-bottom));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: fit-content;
+  max-width: 100%;
+  height: var(--coach-h);
+  margin-inline: auto;
+  padding: 0 var(--s-2) 0 0;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: inset 0 0 0 1px var(--edge), 0 10px 26px rgba(0, 0, 0, 0.6);
+  animation: coach-in var(--dur) var(--ease) both;
+}
+
+/* Above this width the toast stack shares the lane, on the right. */
+@media (min-width: 701px) {
+  .coach:not([hidden]) {
+    right: 336px;
+  }
+}
+
+/* Pro mode never sees the coach. The overlays are siblings of `.app`. */
+.app[data-mode="pro"] ~ .coach {
+  display: none;
+}
+
+.coach__stripe {
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 6px;
+  background: linear-gradient(
+    180deg,
+    var(--stripe-1) 0 25%,
+    var(--stripe-2) 25% 50%,
+    var(--stripe-3) 50% 75%,
+    var(--stripe-4) 75% 100%
+  );
+}
+
+/* Two lines is the ceiling: the chip has to stay inside the lane it was given,
+   and a step that needs three lines is a step that needs rewording. */
+.coach__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--t-12);
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.coach__next {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: var(--hit-sm);
+  padding: 0 var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  box-shadow: inset 0 1px 0 rgba(232, 230, 222, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.45);
+  font-family: var(--font-display);
+  font-size: var(--t-11);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bone);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.coach__next::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.coach__next:active {
+  background: var(--panel-2);
+}
+
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ══════════════════════════════ TOASTS ════════════════════════════════ */
+
+/*
+ * The stack shares the status lane with the coach chip, anchored to the right
+ * of it. It used to sit in the bottom-right corner, which on a landscape iPad
+ * is exactly where the FX·B keys and knobs are. `max-height` keeps a burst of
+ * messages inside the lane instead of letting the column climb over the rack.
+ */
+.toasts {
+  position: fixed;
+  right: max(var(--s-3), env(safe-area-inset-right));
+  bottom: max(var(--s-1), env(safe-area-inset-bottom));
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: var(--s-1);
+  max-width: min(312px, calc(100vw - var(--s-6)));
+  max-height: var(--coach-h);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Too narrow to sit beside the chip: the stack takes the upper half of a
+   taller lane instead. */
+@media (max-width: 700px) {
+  .toasts {
+    bottom: calc(max(var(--s-1), env(safe-area-inset-bottom)) + var(--coach-h) + var(--s-1));
+    max-height: calc(var(--lane-h) - var(--coach-h) - var(--s-2));
+  }
+}
+
+/* A tint status lamp inside a hairline frame, not a thick left accent border:
+   the border-left card tab is the most recognisable generated-UI tell, and a
+   lamp is what this console would actually use. */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-3);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: inset 0 0 0 1px var(--edge), 0 8px 20px rgba(0, 0, 0, 0.55);
+  animation: toast-in var(--dur) var(--ease) both;
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+
+.toast::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--tint, var(--bone));
+  box-shadow: 0 0 6px var(--tint, var(--bone));
+}
+
+.toast[data-leaving="true"] {
+  opacity: 0;
+  transform: translateX(16px);
+}
+
+.toast__text {
+  font-size: var(--t-12);
+  line-height: 1.35;
+  color: var(--text);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ════════════════════════════ DROP TARGET ═════════════════════════════ */
+
+.dropzone {
+  display: none;
+}
+
+.dropzone[data-active="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 106, 23, 0.16) 0 14px,
+      rgba(10, 12, 11, 0.82) 14px 28px
+    ),
+    rgba(5, 7, 6, 0.9);
+  box-shadow: inset 0 0 0 4px var(--hazard);
+  animation: drop-in var(--dur-fast) var(--ease) both;
+}
+
+.dropzone__text {
+  padding: var(--s-3) var(--s-5);
+  background: var(--bg-deep);
+  box-shadow: inset 0 0 0 1px var(--hazard);
+  font-family: var(--font-display);
+  font-size: var(--t-28);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-align: center;
+  color: var(--bone);
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ═══════════════════════════ HIDDEN STATE ═════════════════════════════ */
+
+/*
+ * Last word in the last stylesheet.
+ *
+ * Every component `display` rule in this project is class-based and most are
+ * written as `.app <thing>` inside a breakpoint, which matches `.is-hidden`
+ * from base.css exactly and then wins on order — that is how a media query
+ * once put the boot overlay back on top of a running console. Restating the
+ * two hide hooks here, at three classes, ends the argument for every element
+ * at every breakpoint. No rule anywhere in `src/styles` may use an id
+ * selector; nothing below could outrank it.
+ */
+[class][class].is-hidden,
+.app [class].is-hidden,
+[hidden][class],
+.app [hidden] {
+  display: none;
+}
